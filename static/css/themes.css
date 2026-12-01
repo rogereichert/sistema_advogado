@@ -1,0 +1,39 @@
+/* Tema inicial: superfícies e componentes compartilhados. */
+:root { color-scheme: light; }
+html[data-theme="dark"] { color-scheme: dark; }
+html[data-theme="dark"] body {
+  --color-app-bg: #101114;
+  --color-app-surface: #1B1D22;
+  --color-app-soft: #25272D;
+  --color-line: #30333B;
+  --color-muted: #BFC4CD;
+  background: var(--color-app-bg); color: #E7ECF2;
+}
+/* Escopo do conteúdo: não inverter a sidebar ou os banners navy. */
+html[data-theme="dark"] #app-content {
+  --color-white: #1B1D22;
+  --color-slate-50: #25272D;
+  --color-slate-100: #292C33;
+  --color-slate-200: #30333B;
+  --color-slate-300: #666B76;
+  --color-slate-400: #A8ADB8;
+  --color-slate-500: #BFC4CD;
+  --color-slate-600: #CDD0D6;
+  --color-slate-700: #D8DAE0;
+  --color-slate-800: #E7E8EB;
+  --color-slate-900: #F8FAFC;
+}
+html[data-theme="dark"] #app-content .text-white { color: #F8FAFC; }
+html[data-theme="dark"] #app-content .btn-primary { background: #D4B478; color: #1B1D22; }
+html[data-theme="dark"] #app-content .btn-primary:hover:not(:disabled) { background: #E5CA98; }
+html[data-theme="dark"] #app-content .btn-secondary,
+html[data-theme="dark"] #app-content .app-input { background: #1B1D22; color: #E7ECF2; border-color: #666B76; }
+html[data-theme="dark"] #app-content .app-label { color: #D8DAE0; }
+html[data-theme="dark"] #app-content .app-input::placeholder { color: #A8ADB8; }
+html[data-theme="dark"] #app-content .app-input:disabled { background: #292C33; color: #A8ADB8; }
+html[data-theme="dark"] #app-content .app-input:-webkit-autofill { -webkit-text-fill-color: #E7ECF2; -webkit-box-shadow: 0 0 0 1000px #1B1D22 inset; }
+html[data-theme="dark"] #app-content .btn-ghost { color: #D4B478; }
+html[data-theme="dark"] #app-content .btn-ghost:hover:not(:disabled) { background: #292C33; }
+html[data-theme="dark"] #app-sidebar-toggle { background: #1B1D22; color: #E7ECF2; border-color: #666B76; }
+#theme-toggle [data-theme-icon="sun"], html[data-theme="dark"] #theme-toggle [data-theme-icon="moon"] { display: none; }
+html[data-theme="dark"] #theme-toggle [data-theme-icon="sun"] { display: inline; }

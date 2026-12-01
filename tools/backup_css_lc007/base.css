@@ -1,0 +1,58 @@
+/* =======================================================
+         * 2. BASE
+         * ======================================================= */
+        html {
+            -webkit-text-size-adjust: 100%;
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            html { scroll-behavior: smooth; }
+        }
+
+        body {
+            font-family: var(--font-sans);
+            font-optical-sizing: auto;
+            text-rendering: optimizeLegibility;
+        }
+
+        button, input, select, textarea { font: inherit; }
+
+        button, a, input, select, textarea {
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Títulos de página em serifa (só dentro do conteúdo).
+         * Para desligar o teste: apague esta regra. */
+        main h1 {
+            font-family: var(--font-display);
+            letter-spacing: -0.01em;
+        }
+
+        ::selection { background-color: #c9dbef; color: #17253d; }
+
+        /* Foco visível por teclado (links, botões, summary).
+         * Campos de formulário usam o próprio anel (.app-input). */
+        a:focus-visible,
+        button:focus-visible,
+        summary:focus-visible,
+        [role="button"]:focus-visible,
+        [tabindex]:not([tabindex="-1"]):focus-visible {
+            outline: 2px solid #527db9;
+            outline-offset: 2px;
+            border-radius: 0.5rem;
+        }
+
+        /* Sobre fundos escuros o anel precisa ser claro */
+        #app-sidebar a:focus-visible,
+        #app-sidebar button:focus-visible {
+            outline-color: #f4c66d;
+        }
+
+        /* Piso tipográfico (atalho transitório): 9/10/11px -> 12px.
+         * Remover depois de trocar os text-[10px]/[11px] por text-xs. */
+        .text-\[9px\],
+        .text-\[10px\],
+        .text-\[11px\] {
+            font-size: 0.75rem;
+            line-height: 1rem;
+        }

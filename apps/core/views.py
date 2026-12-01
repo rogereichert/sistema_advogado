@@ -67,7 +67,7 @@ def dashboard(request):
     )
 
     active_cases_queryset = (
-        LegalCase.objects
+        management_cases
         .exclude(status__nome__in=CLOSED_CASE_STATUSES)
     )
 
@@ -75,7 +75,7 @@ def dashboard(request):
 
     waiting_document_cases = (
         RequiredDocument.objects
-        .filter(recebido=False)
+        .filter(recebido=False, caso__in=visible_cases)
         .values("caso_id")
         .distinct()
         .count()
@@ -105,7 +105,7 @@ def dashboard(request):
             "caso",
             "caso__cliente",
         )
-        .filter(recebido=False)
+        .filter(recebido=False, caso__in=visible_cases)
         .order_by(
             "criado_em",
             "pk",
@@ -256,7 +256,7 @@ def dashboard(request):
     # =========================================================
 
     status_summary = list(
-        LegalCase.objects
+        management_cases
         .values("status__nome")
         .annotate(total=Count("id"))
         .order_by(

@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}
+    {{ client.nome_completo }} | Advogado Company
+{% endblock %}
+
+
+{% block content %}
+
+<div class="mx-auto max-w-[1600px]">
+
+    <!-- =========================================================
+         NAVEGAÇÃO
+    ========================================================== -->
+
+    <nav
+        class="mb-6"
+        aria-label="Navegação do cliente"
+    >
+
+        <a
+            href="{% url 'clients:list' %}"
+            class="inline-flex items-center gap-2 rounded-lg text-sm font-medium text-slate-500 transition hover:text-brand-800 focus:outline-none focus:ring-4 focus:ring-brand-100"
+        >
+            <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke-width="1.8"
+                stroke="currentColor"
+                class="h-4 w-4"
+                aria-hidden="true"
+            >
+                <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
+                />
+            </svg>
+
+            <span>Voltar para clientes</span>
+        </a>
+
+    </nav>
+
+
+    <!-- =========================================================
+         CABEÇALHO
+    ========================================================== -->
+
+    {% include "clients/_client_detail_header.html" %}
+
+
+    <!-- =========================================================
+         INDICADORES
+    ========================================================== -->
+
+    {% include "clients/_client_detail_stats.html" %}
+
+
+    <!-- =========================================================
+         CONTEÚDO PRINCIPAL
+    ========================================================== -->
+
+    <div
+        class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]"
+    >
+
+        <!-- =====================================================
+             COLUNA PRINCIPAL
+        ====================================================== -->
+
+        <div class="min-w-0 space-y-6">
+
+            {% include "clients/_client_detail_personal.html" %}
+
+            {% include "clients/_client_detail_cases.html" %}
+
+        </div>
+
+
+        <!-- =====================================================
+             COLUNA LATERAL
+        ====================================================== -->
+
+        {% include "clients/_client_detail_sidebar.html" %}
+
+    </div>
+
+</div>
+
+
+<!-- =============================================================
+     MODAIS
+============================================================== -->
+
+
+<!-- =============================================================
+     MODAL — EDITAR CLIENTE
+============================================================== -->
+
+{% include "clients/_client_detail_edit_modal.html" %}
+
+
+<!-- =============================================================
+     MODAL — DOSSIÊ
+============================================================== -->
+
+{% include "clients/_client_dossier_modal.html" %}
+
+
+<!-- =============================================================
+     MODAL — CASO JURÍDICO
+     Usado para criar um novo caso a partir do cliente.
+============================================================== -->
+
+{% include "cases/_case_modal.html" %}
+
+
+<!-- =============================================================
+     CONFIGURAÇÃO DA PÁGINA
+
+     URLs Django ficam no template.
+     JavaScript recebe somente valores já resolvidos.
+============================================================== -->
+
+<div
+    id="client-detail-config"
+    class="hidden"
+    aria-hidden="true"
+    data-client-id="{{ client.pk }}"
+    data-client-name="{{ client.nome_completo }}"
+    data-edit-url="{% url 'clients:update' client.pk %}"
+></div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+    {{ block.super }}
+
+
+    <!-- =========================================================
+         CLIENTE
+    ========================================================== -->
+
+    <script
+        src="{% static 'js/clients/client-detail.js' %}"
+    ></script>
+
+
+    <!-- =========================================================
+         DOSSIÊ
+    ========================================================== -->
+
+    <script
+        src="{% static 'js/clients/client-dossier.js' %}"
+    ></script>
+
+
+    <!-- =========================================================
+         MODAL — CASO JURÍDICO
+    ========================================================== -->
+
+    <script
+        src="{% static 'js/cases/case-modal.js' %}"
+        defer
+    ></script>
+
+
+    <!-- =========================================================
+         DATAJUD — CONSULTA PROCESSUAL
+    ========================================================== -->
+
+    <script
+        src="{% static 'js/cases/case-datajud.js' %}"
+        defer
+    ></script>
+
+{% endblock %}

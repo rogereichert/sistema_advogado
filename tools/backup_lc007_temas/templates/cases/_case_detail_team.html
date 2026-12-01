@@ -1,0 +1,60 @@
+<section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+  <h2 class="mb-2 text-lg font-semibold text-slate-900">Equipe do processo</h2>
+  <p class="mb-4 text-sm text-slate-600">Responsável: {{ case.responsavel|default:"Não atribuído" }}</p>
+  {% if pode_transferir_responsabilidade %}
+  <form method="post" action="{% url 'cases:responsabilidade_transferir' case.pk %}" class="mb-6 space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
+    {% csrf_token %}
+    <input type="hidden" name="responsavel_esperado_id" value="{{ case.responsavel_id|default_if_none:'' }}">
+    <h3 class="font-semibold text-slate-900">Transferir responsabilidade</h3>
+    <p class="text-xs text-slate-600">A transferência será registrada em auditoria. Tarefas e compromissos não serão redistribuídos automaticamente.</p>
+    <label class="block text-sm font-medium">Novo advogado responsável
+      <select name="novo_responsavel_id" required class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2">
+        <option value="">Selecione um advogado</option>
+        {% for advogado in candidatos_responsavel %}
+        <option value="{{ advogado.pk }}">{{ advogado.get_full_name|default:advogado.username }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="block text-sm font-medium">Justificativa
+      <textarea name="justificativa" maxlength="2000" required rows="2" class="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2"></textarea>
+    </label>
+    <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white" onclick="return confirm('Confirmar transferência de responsabilidade?')">Confirmar transferência</button>
+  </form>
+  {% endif %}
+  <ul class="space-y-3">
+    {% for participante in participantes %}
+    <li class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+      <span class="text-sm text-slate-800">{{ participante.usuario.get_full_name|default:participante.usuario.username }} — {{ participante.get_papel_display }}</span>
+      {% if pode_gerenciar_participantes %}
+      <form method="post" action="{% url 'cases:participante_remover' case.pk participante.pk %}">
+        {% csrf_token %}
+        <button class="rounded-lg border border-red-200 px-3 py-1 text-sm text-red-700 hover:bg-red-50" type="submit">Remover</button>
+      </form>
+      {% endif %}
+    </li>
+    {% empty %}
+    <li class="text-sm text-slate-500">Nenhum participante adicional.</li>
+    {% endfor %}
+  </ul>
+  {% if pode_gerenciar_participantes %}
+  <form method="post" action="{% url 'cases:participante_adicionar' case.pk %}" class="mt-5 flex flex-wrap items-end gap-3">
+    {% csrf_token %}
+    <label class="flex-1 text-sm font-medium text-slate-700">Integrante
+      <select name="usuario_id" required class="mt-1 block w-full rounded-lg border border-slate-300 p-2">
+        <option value="">Selecione</option>
+        {% for usuario in candidatos_participantes %}
+        <option value="{{ usuario.pk }}">{{ usuario.get_full_name|default:usuario.username }} ({{ usuario.get_perfil_display }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="text-sm font-medium text-slate-700">Papel
+      <select name="papel" class="mt-1 block rounded-lg border border-slate-300 p-2">
+        <option value="collaborator">Colaborador</option>
+        <option value="read_only">Somente leitura</option>
+      </select>
+    </label>
+    <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white">Adicionar</button>
+  </form>
+  <p class="mt-2 text-xs text-slate-500">Somente advogados podem receber papel de colaborador.</p>
+  {% endif %}
+</section>

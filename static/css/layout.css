@@ -1,0 +1,48 @@
+/* =======================================================
+         * 4. SHELL RESPONSIVO
+         * Sidebar fixa em telas >= 1024px; abaixo disso vira
+         * gaveta (drawer). Funciona SEM editar includes/sidebar.html
+         * ======================================================= */
+        @media (max-width: 1023.98px) {
+
+            #app-sidebar > aside {
+                z-index: 60;
+                transform: translateX(-100%);
+                visibility: hidden;
+                box-shadow: none;
+                transition: transform 220ms ease, visibility 0s linear 220ms;
+            }
+
+            #app-sidebar[data-open="true"] > aside {
+                transform: none;
+                visibility: visible;
+                box-shadow: 0 25px 50px -12px rgb(2 6 23 / 0.5);
+                transition: transform 220ms ease, visibility 0s;
+            }
+
+            /* abre espaço para o botão de menu dentro do topbar */
+            #app-content > header > div:first-child {
+                padding-left: 4.25rem;
+                padding-right: 1rem;
+            }
+
+            html.nav-open { overflow: hidden; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #app-sidebar > aside { transition: none !important; }
+        }
+
+@media(min-width:1024px){
+ #app-sidebar > aside{transition:width .18s ease}
+ #app-content{transition:padding-left .18s ease}
+ html.lc-sidebar-collapsed #app-sidebar > aside{width:76px}
+ html.lc-sidebar-collapsed #app-content{padding-left:76px}
+ html.lc-sidebar-collapsed #app-sidebar aside > div{padding:12px}
+ html.lc-sidebar-collapsed #app-sidebar aside > div:last-child > div{padding:6px}
+ html.lc-sidebar-collapsed #app-sidebar nav{padding:12px 8px}
+ html.lc-sidebar-collapsed #app-sidebar nav > p,html.lc-sidebar-collapsed #app-sidebar .lc-brand-label,html.lc-sidebar-collapsed #app-sidebar .lc-nav-label,html.lc-sidebar-collapsed #app-sidebar .lc-profile-label,html.lc-sidebar-collapsed #app-sidebar form button > svg{display:none}
+ html.lc-sidebar-collapsed #app-sidebar nav a,html.lc-sidebar-collapsed #app-sidebar form button{justify-content:center;padding:12px 0}
+ html.lc-sidebar-collapsed #app-sidebar nav svg{flex-shrink:0}
+}
+@media(prefers-reduced-motion:reduce){#app-sidebar > aside,#app-content{transition:none!important}}

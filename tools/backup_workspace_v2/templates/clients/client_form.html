@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+
+{% block title %}
+    {% if client %}
+        Editar cliente | Advogado Company
+    {% else %}
+        Novo cliente | Advogado Company
+    {% endif %}
+{% endblock %}
+
+
+{% block content %}
+
+<div class="mx-auto max-w-6xl">
+
+    <!-- =========================================================
+         NAVEGAÇÃO
+    ========================================================== -->
+
+    <div class="mb-6">
+
+        {% if client %}
+
+            <a
+                href="{% url 'clients:detail' client.pk %}"
+                class="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-slate-950"
+            >
+
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke-width="1.8"
+                    stroke="currentColor"
+                    class="h-4 w-4"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
+                    />
+                </svg>
+
+                Voltar para o cliente
+
+            </a>
+
+        {% else %}
+
+            <a
+                href="{% url 'clients:list' %}"
+                class="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-slate-950"
+            >
+
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke-width="1.8"
+                    stroke="currentColor"
+                    class="h-4 w-4"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
+                    />
+                </svg>
+
+                Voltar para clientes
+
+            </a>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- =========================================================
+         CABEÇALHO
+    ========================================================== -->
+
+    <div class="mb-8">
+
+        <div class="flex items-center gap-3">
+
+            <div
+                class="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-950 text-white shadow-sm"
+            >
+
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke-width="1.7"
+                    stroke="currentColor"
+                    class="h-5 w-5"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M15.75 6.75a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.25a7.5 7.5 0 0 1 15 0"
+                    />
+                </svg>
+
+            </div>
+
+
+            <div>
+
+                <p
+                    class="text-xs font-semibold uppercase tracking-[0.14em] text-amber-700"
+                >
+                    Clientes
+                </p>
+
+                <h1
+                    class="mt-1 text-2xl font-semibold tracking-tight text-slate-950"
+                >
+
+                    {% if client %}
+                        Editar cliente
+                    {% else %}
+                        Novo cliente
+                    {% endif %}
+
+                </h1>
+
+            </div>
+
+        </div>
+
+
+        <p
+            class="mt-4 max-w-2xl text-sm leading-6 text-slate-500"
+        >
+
+            {% if client %}
+
+                Atualize os dados cadastrais de
+                <span class="font-medium text-slate-700">
+                    {{ client.nome_completo }}
+                </span>.
+
+            {% else %}
+
+                Preencha as informações abaixo para cadastrar
+                um novo cliente no sistema.
+
+            {% endif %}
+
+        </p>
+
+    </div>
+
+
+    <!-- =========================================================
+         FORMULÁRIO REUTILIZÁVEL
+    ========================================================== -->
+
+    {% include "clients/_client_form.html" %}
+
+</div>
+
+
+<!-- =============================================================
+     COMPORTAMENTO EXCLUSIVO DA PÁGINA COMPLETA
+
+     No modal, o evento client-form:cancel é capturado pelo
+     client_list.html ou client_detail.html.
+
+     Nesta página, precisamos transformar o mesmo evento em
+     navegação de volta.
+============================================================== -->
+
+<script>
+document.addEventListener(
+    "client-form:cancel",
+    () => {
+
+        {% if client %}
+            window.location.href =
+                "{% url 'clients:detail' client.pk %}";
+        {% else %}
+            window.location.href =
+                "{% url 'clients:list' %}";
+        {% endif %}
+
+    }
+);
+</script>
+
+{% endblock %}

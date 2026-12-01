@@ -20,3 +20,11 @@ media/
 # OS
 .DS_Store
 Thumbs.db
+
+# Executáveis e binários
+*.exe
+*.msi
+*.dll
+
+# Tailwind
+/tools/tailwind/tailwindcss.exe

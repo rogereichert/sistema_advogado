@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}
+    {{ case.titulo }} | LexControl
+{% endblock %}
+
+
+{% block content %}
+
+<div class="mx-auto max-w-[1600px]">
+
+    <!-- =========================================================
+         NAVEGAÇÃO
+    ========================================================== -->
+
+    <nav
+        class="mb-6"
+        aria-label="Navegação do caso"
+    >
+
+        <a
+            href="{% url 'clients:detail' case.cliente.pk %}"
+            class="inline-flex items-center gap-2 rounded-lg text-sm font-medium text-slate-500 transition hover:text-brand-800 focus:outline-none focus:ring-4 focus:ring-brand-100"
+        >
+            <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke-width="1.8"
+                stroke="currentColor"
+                class="h-4 w-4"
+                aria-hidden="true"
+            >
+                <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
+                />
+            </svg>
+
+            <span>
+                Voltar para {{ case.cliente.nome_completo }}
+            </span>
+        </a>
+
+    </nav>
+
+
+    <!-- =========================================================
+         CABEÇALHO DO CASO
+    ========================================================== -->
+
+    {% include "cases/_case_detail_header.html" %}
+
+
+    <!-- =========================================================
+         INDICADORES
+    ========================================================== -->
+
+    {% include "cases/_case_detail_stats.html" %}
+
+
+    <!-- =========================================================
+         CONTEÚDO PRINCIPAL
+    ========================================================== -->
+
+    <div
+        class="mt-6 grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)]"
+    >
+
+        <!-- COLUNA PRINCIPAL -->
+
+        <div class="min-w-0 space-y-6">
+
+            {% include "cases/_case_detail_description.html" %}
+
+            {% include "cases/_case_detail_team.html" %}
+
+            {% include "cases/_case_detail_required_documents.html" %}
+
+            {% include "cases/_case_detail_agenda.html" %}
+
+            {% include "cases/_case_detail_documents.html" %}
+
+            {% include "cases/_case_detail_history.html" %}
+
+        </div>
+
+
+        <!-- SIDEBAR -->
+
+        {% include "cases/_case_detail_sidebar.html" %}
+
+    </div>
+
+</div>
+
+
+<!-- =============================================================
+     MODAIS
+============================================================== -->
+
+
+<!-- =============================================================
+     MODAL — NOVA MOVIMENTAÇÃO
+============================================================== -->
+
+{% include "cases/_case_detail_movement_modal.html" %}
+
+
+<!-- =============================================================
+     MODAL — SOLICITAR DOCUMENTO
+============================================================== -->
+
+{% include "documents/_required_document_modal.html" %}
+
+
+<!-- =============================================================
+     MODAL — NOVO COMPROMISSO
+============================================================== -->
+
+{% include "agenda/_agenda_modal.html" %}
+
+
+<!-- =============================================================
+     MODAL — EDITAR CAUSA
+============================================================== -->
+
+{% include "cases/_case_modal.html" %}
+
+{% endblock %}
+
+
+{% block extra_js %}
+
+    {{ block.super }}
+
+
+    <!-- =========================================================
+         MODAL — NOVA MOVIMENTAÇÃO
+    ========================================================== -->
+
+    <script
+        src="{% static 'js/cases/case-movement-modal.js' %}"
+        defer
+    ></script>
+
+
+    <!-- =========================================================
+         MODAL — SOLICITAR DOCUMENTO
+    ========================================================== -->
+
+    <script
+        src="{% static 'js/documents/required-document-modal.js' %}"
+        defer
+    ></script>
+
+
+    <!-- =========================================================
+         MODAL — NOVO COMPROMISSO
+    ========================================================== -->
+
+    <script
+        src="{% static 'js/agenda/agenda-modal.js' %}"
+        defer
+    ></script>
+
+
+    <!-- =========================================================
+         MODAL — EDITAR CAUSA
+    ========================================================== -->
+
+    <script
+        src="{% static 'js/cases/case-modal.js' %}"
+        defer
+    ></script>
+
+
+    <!-- =========================================================
+         DATAJUD — CONSULTA PROCESSUAL
+    ========================================================== -->
+
+    <script
+        src="{% static 'js/cases/case-datajud.js' %}"
+        defer
+    ></script>
+
+{% endblock %}

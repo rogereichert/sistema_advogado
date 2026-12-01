@@ -1,0 +1,72 @@
+/* =======================================================
+         * 1. TOKENS
+         * ======================================================= */
+        @theme {
+
+            /* Tipografia */
+            --font-sans: "Inter", "Segoe UI", system-ui, -apple-system,
+                         BlinkMacSystemFont, sans-serif;
+            --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+
+            /* Marca — navy */
+            --color-brand-50:  #f2f6fb;
+            --color-brand-100: #e3edf8;
+            --color-brand-200: #c9dbef;
+            --color-brand-300: #a2c0e1;
+            --color-brand-400: #749dce;
+            --color-brand-500: #527db9;   /* anel de foco / bordas ativas  */
+            --color-brand-600: #3e639c;   /* texto/links sobre branco 6:1  */
+            --color-brand-700: #334E68;
+            --color-brand-800: #2d4369;
+            --color-brand-900: #233653;
+            --color-brand-950: #142238;   /* sidebar, botão primário       */
+
+            /* Acento — dourado
+             * Sobre BRANCO use gold-700+ para TEXTO (5,9:1).
+             * gold-300/400 são para fundos e ícones, com texto navy. */
+            --color-gold-50:  #fffaf0;
+            --color-gold-100: #fdf0ce;
+            --color-gold-200: #f9dda0;
+            --color-gold-300: #E5CA98;
+            --color-gold-400: #D4B478;
+            --color-gold-500: #d9911f;
+            --color-gold-600: #b87316;
+            --color-gold-700: #79551D;
+            --color-gold-800: #784419;
+            --color-gold-900: #633919;
+
+            /* Superfícies */
+            --color-app-bg:      #F0F1F3;
+            --color-app-surface: #FFFFFF;
+            --color-app-soft:    #f5f5f6;
+
+            /* Semânticos (use estes nos componentes novos) */
+            --color-primary:    #142238;
+            --color-accent:     #D4B478;
+            --color-accent-ink: #79551D;
+            --color-muted:      #475569;   /* texto secundário: 7,5:1 */
+            --color-line:       #E0E2E6;
+
+
+            /* -----------------------------------------------------
+             * ATALHOS DE MIGRAÇÃO (transitórios)
+             * Unificam a paleta SEM editar os ~24 mil linhas de
+             * template. Remover quando as telas forem migradas
+             * para brand-* / gold-*.
+             * ----------------------------------------------------- */
+
+            /* "amber" (padrão do Tailwind) -> escala gold */
+            --color-amber-50:  #fffaf0;
+            --color-amber-100: #fdf0ce;
+            --color-amber-200: #f9dda0;
+            --color-amber-300: #E5CA98;
+            --color-amber-400: #D4B478;
+            --color-amber-500: #d9911f;
+            --color-amber-600: #b87316;
+            --color-amber-700: #79551D;
+            --color-amber-800: #784419;
+            --color-amber-900: #633919;
+
+            /* segundo "escuro" (slate-950) -> navy da marca */
+            --color-slate-950: #142238;
+        }
