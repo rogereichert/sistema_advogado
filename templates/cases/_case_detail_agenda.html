@@ -63,7 +63,8 @@
         </div>
 
 
-        <a
+        {% if pode_editar_caso %}
+<a
             href="{% url 'agenda:create' case.pk %}"
             data-agenda-modal-open
             data-agenda-url="{% url 'agenda:create' case.pk %}"
@@ -87,6 +88,7 @@
 
             Novo compromisso
         </a>
+{% endif %}
 
     </header>
 
@@ -267,7 +269,8 @@
                             class="flex shrink-0 justify-end sm:justify-start"
                         >
 
-                            <a
+                            {% if pode_editar_caso %}
+<a
                                 href="{% url 'agenda:update' event.pk %}"
                                 data-agenda-modal-open
                                 data-agenda-url="{% url 'agenda:update' event.pk %}"
@@ -291,6 +294,7 @@
 
                                 Editar
                             </a>
+{% endif %}
 
                         </div>
 
@@ -354,7 +358,8 @@
                 </p>
 
 
-                <a
+                {% if pode_editar_caso %}
+<a
                     href="{% url 'agenda:create' case.pk %}"
                     data-agenda-modal-open
                     data-agenda-url="{% url 'agenda:create' case.pk %}"
@@ -378,6 +383,7 @@
 
                     Criar primeiro compromisso
                 </a>
+{% endif %}
 
             </div>
 

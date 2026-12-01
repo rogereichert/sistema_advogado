@@ -51,6 +51,16 @@ class LegalCase(models.Model):
         verbose_name="Cliente",
     )
 
+    responsavel = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.PROTECT,
+        related_name="casos_responsaveis",
+        null=True,
+        blank=True,
+        verbose_name="Advogado responsável",
+        help_text="Advogado principal responsável pelo caso jurídico.",
+    )
+
     status = models.ForeignKey(
         CaseStatus,
         on_delete=models.PROTECT,
@@ -277,6 +287,41 @@ class LegalCase(models.Model):
         return self.data_encerramento is not None
 
 
+class CaseParticipant(models.Model):
+    class Role(models.TextChoices):
+        COLLABORATOR = "collaborator", "Colaborador"
+        READ_ONLY = "read_only", "Somente leitura"
+
+    caso = models.ForeignKey(
+        LegalCase, on_delete=models.CASCADE,
+        related_name="participantes", verbose_name="Processo",
+    )
+    usuario = models.ForeignKey(
+        "accounts.User", on_delete=models.PROTECT,
+        related_name="participacoes_em_casos", verbose_name="Usuário",
+    )
+    papel = models.CharField(
+        max_length=20, choices=Role.choices,
+        default=Role.READ_ONLY, verbose_name="Papel no processo",
+    )
+    criado_em = models.DateTimeField(
+        auto_now_add=True, verbose_name="Adicionado em",
+    )
+
+    class Meta:
+        verbose_name = "Participante do processo"
+        verbose_name_plural = "Participantes dos processos"
+        constraints = [
+            models.UniqueConstraint(
+                fields=("caso", "usuario"),
+                name="unique_case_participant",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.usuario} - {self.caso} ({self.get_papel_display()})"
+
+
 class CaseHistory(models.Model):
     caso = models.ForeignKey(
         LegalCase,
@@ -386,3 +431,17 @@ class CaseMovement(models.Model):
         )
 
         super().save(*args, **kwargs)
+
+class CaseResponsibilityTransfer(models.Model):
+    """Registro estruturado e imutável pela interface de transferência."""
+    caso = models.ForeignKey(LegalCase, on_delete=models.PROTECT, related_name="transferencias_responsabilidade")
+    responsavel_anterior = models.ForeignKey("accounts.User", on_delete=models.PROTECT, null=True, blank=True, related_name="transferencias_saida")
+    novo_responsavel = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="transferencias_entrada")
+    realizado_por = models.ForeignKey("accounts.User", on_delete=models.PROTECT, related_name="transferencias_realizadas")
+    justificativa = models.TextField()
+    criado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-criado_em", "-pk"]
+        verbose_name = "Transferência de responsabilidade"
+        verbose_name_plural = "Transferências de responsabilidade"

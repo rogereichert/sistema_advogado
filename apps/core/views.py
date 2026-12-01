@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from apps.agenda.models import AgendaEvent
 from apps.cases.models import CaseHistory, LegalCase
+from apps.cases.services.access import casos_visiveis_para
 from apps.clients.models import Client
 from apps.documents.models import RequiredDocument
 
@@ -46,11 +47,24 @@ def dashboard(request):
 
     today = timezone.localdate()
 
+    # Conteúdo jurídico: sempre limitado aos casos explicitamente autorizados.
+    visible_cases = casos_visiveis_para(request.user)
+    # Métricas operacionais: ADMIN pode acompanhar a carteira inteira,
+    # sem que isso amplie o acesso a históricos, documentos ou agenda.
+    is_management_admin = (
+        request.user.is_active
+        and getattr(request.user, "perfil", None) == "ADMIN"
+    )
+    management_cases = LegalCase.objects.all() if is_management_admin else visible_cases
+
     # =========================================================
     # FOTOGRAFIA DO ESCRITÓRIO
     # =========================================================
 
-    total_clients = Client.objects.count()
+    total_clients = (
+        Client.objects.count() if is_management_admin
+        else Client.objects.filter(casos__in=visible_cases).distinct().count()
+    )
 
     active_cases_queryset = (
         LegalCase.objects
@@ -120,6 +134,7 @@ def dashboard(request):
         .filter(
             status__in=ACTIVE_AGENDA_STATUSES,
             data__lt=today,
+            caso__in=visible_cases,
         )
         .order_by(
             "data",
@@ -270,6 +285,7 @@ def dashboard(request):
             "caso__cliente",
             "usuario",
         )
+        .filter(caso__in=visible_cases)
         .order_by("-criado_em")[
             :RECENT_ACTIVITY_LIMIT
         ]
@@ -287,6 +303,7 @@ def dashboard(request):
         )
         .filter(
             data=today,
+            caso__in=visible_cases,
             status__in=ACTIVE_AGENDA_STATUSES,
         )
         .order_by(
@@ -320,6 +337,7 @@ def dashboard(request):
         # Fotografia do escritório
         # -----------------------------------------------------
         "total_clients": total_clients,
+        "is_management_admin": is_management_admin,
         "active_cases": active_cases,
         "waiting_document_cases": waiting_document_cases,
 

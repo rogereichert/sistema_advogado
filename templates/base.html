@@ -1,80 +1,72 @@
-{% load static %}
-
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="pt-BR">
 
 <head>
-
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="#17253d">
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
+    <title>{% block title %}Advogado Company{% endblock %}</title>
+
+
+    {% comment %} =========================================================
+       FONTES  (TESTE)
+       Inter (interface) + Source Serif 4 (títulos de página).
+       Para produção: hospedar localmente (woff2) em static/fonts
+       e trocar este bloco por @font-face — evita depender do
+       Google e de enviar o IP do usuário a terceiros.
+    ========================================================== {% endcomment %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap"
     >
 
-    <title>
-        {% block title %}
-            Advogado Company
-        {% endblock %}
-    </title>
 
-
-    <!-- =========================================================
-         TAILWIND CSS
-    ========================================================== -->
-
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-
-
-    <!-- =========================================================
-         DESIGN SYSTEM
-    ========================================================== -->
+    {% comment %} =========================================================
+       TAILWIND CSS  (TESTE — CDN com versão fixada)
+       O build do browser compila no cliente: serve para validar
+       o visual, NÃO para produção. Migração (sem Node):
+         1) mover o conteúdo do <style type="text/tailwindcss">
+            abaixo para static/css/input.css, trocando a 1ª linha
+            por:  @import "tailwindcss"; @source "../../templates";
+         2) tailwindcss -i static/css/input.css \
+                        -o static/css/app.css --minify
+         3) <link rel="stylesheet" href="{% static 'css/app.css' %}">
+    ========================================================== {% endcomment %}
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
 
     <style type="text/tailwindcss">
 
+        /* =======================================================
+         * 1. TOKENS
+         * ======================================================= */
         @theme {
 
-            /*
-             * -----------------------------------------------------
-             * TIPOGRAFIA
-             * -----------------------------------------------------
-             */
+            /* Tipografia */
+            --font-sans: "Inter", "Segoe UI", system-ui, -apple-system,
+                         BlinkMacSystemFont, sans-serif;
+            --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
 
-            --font-sans:
-                "Inter",
-                "Segoe UI",
-                system-ui,
-                -apple-system,
-                BlinkMacSystemFont,
-                sans-serif;
-
-
-            /*
-             * -----------------------------------------------------
-             * IDENTIDADE — NAVY
-             * -----------------------------------------------------
-             */
-
-            --color-brand-50: #f2f6fb;
+            /* Marca — navy */
+            --color-brand-50:  #f2f6fb;
             --color-brand-100: #e3edf8;
             --color-brand-200: #c9dbef;
             --color-brand-300: #a2c0e1;
             --color-brand-400: #749dce;
-            --color-brand-500: #527db9;
-            --color-brand-600: #3e639c;
+            --color-brand-500: #527db9;   /* anel de foco / bordas ativas  */
+            --color-brand-600: #3e639c;   /* texto/links sobre branco 6:1  */
             --color-brand-700: #344f7e;
             --color-brand-800: #2d4369;
             --color-brand-900: #233653;
-            --color-brand-950: #17253d;
+            --color-brand-950: #17253d;   /* sidebar, botão primário       */
 
-
-            /*
-             * -----------------------------------------------------
-             * ACENTO — DOURADO
-             * -----------------------------------------------------
-             */
-
-            --color-gold-50: #fffaf0;
+            /* Acento — dourado
+             * Sobre BRANCO use gold-700+ para TEXTO (5,9:1).
+             * gold-300/400 são para fundos e ícones, com texto navy. */
+            --color-gold-50:  #fffaf0;
             --color-gold-100: #fdf0ce;
             --color-gold-200: #f9dda0;
             --color-gold-300: #f4c66d;
@@ -85,196 +77,254 @@
             --color-gold-800: #784419;
             --color-gold-900: #633919;
 
-
-            /*
-             * -----------------------------------------------------
-             * SUPERFÍCIES
-             * -----------------------------------------------------
-             */
-
-            --color-app-bg: #f5f7fa;
+            /* Superfícies */
+            --color-app-bg:      #f5f7fa;
             --color-app-surface: #ffffff;
-            --color-app-soft: #f8fafc;
+            --color-app-soft:    #f8fafc;
 
+            /* Semânticos (use estes nos componentes novos) */
+            --color-primary:    #17253d;
+            --color-accent:     #ecaa3b;
+            --color-accent-ink: #945516;
+            --color-muted:      #475569;   /* texto secundário: 7,5:1 */
+            --color-line:       #e2e8f0;
+
+
+            /* -----------------------------------------------------
+             * ATALHOS DE MIGRAÇÃO (transitórios)
+             * Unificam a paleta SEM editar os ~24 mil linhas de
+             * template. Remover quando as telas forem migradas
+             * para brand-* / gold-*.
+             * ----------------------------------------------------- */
+
+            /* "amber" (padrão do Tailwind) -> escala gold */
+            --color-amber-50:  #fffaf0;
+            --color-amber-100: #fdf0ce;
+            --color-amber-200: #f9dda0;
+            --color-amber-300: #f4c66d;
+            --color-amber-400: #ecaa3b;
+            --color-amber-500: #d9911f;
+            --color-amber-600: #b87316;
+            --color-amber-700: #945516;
+            --color-amber-800: #784419;
+            --color-amber-900: #633919;
+
+            /* segundo "escuro" (slate-950) -> navy da marca */
+            --color-slate-950: #17253d;
         }
 
 
-        /*
-         * =========================================================
-         * BASE
-         * =========================================================
-         */
-
+        /* =======================================================
+         * 2. BASE
+         * ======================================================= */
         html {
-            scroll-behavior: smooth;
+            -webkit-text-size-adjust: 100%;
         }
 
+        @media (prefers-reduced-motion: no-preference) {
+            html { scroll-behavior: smooth; }
+        }
 
         body {
             font-family: var(--font-sans);
+            font-optical-sizing: auto;
+            text-rendering: optimizeLegibility;
         }
 
+        button, input, select, textarea { font: inherit; }
 
-        button,
-        input,
-        select,
-        textarea {
-            font: inherit;
-        }
-
-
-        button,
-        a,
-        input,
-        select,
-        textarea {
+        button, a, input, select, textarea {
             -webkit-tap-highlight-color: transparent;
         }
 
+        /* Títulos de página em serifa (só dentro do conteúdo).
+         * Para desligar o teste: apague esta regra. */
+        main h1 {
+            font-family: var(--font-display);
+            letter-spacing: -0.01em;
+        }
 
-        /*
-         * =========================================================
-         * FORMULÁRIOS
-         * =========================================================
-         */
+        ::selection { background-color: #c9dbef; color: #17253d; }
 
-        .app-input {
-            width: 100%;
-            min-height: 46px;
+        /* Foco visível por teclado (links, botões, summary).
+         * Campos de formulário usam o próprio anel (.app-input). */
+        a:focus-visible,
+        button:focus-visible,
+        summary:focus-visible,
+        [role="button"]:focus-visible,
+        [tabindex]:not([tabindex="-1"]):focus-visible {
+            outline: 2px solid #527db9;
+            outline-offset: 2px;
+            border-radius: 0.5rem;
+        }
 
-            border: 1px solid #cbd5e1;
-            border-radius: 0.75rem;
+        /* Sobre fundos escuros o anel precisa ser claro */
+        #app-sidebar a:focus-visible,
+        #app-sidebar button:focus-visible {
+            outline-color: #f4c66d;
+        }
 
-            background-color: #ffffff;
-
-            padding: 0.7rem 0.95rem;
-
-            color: #172033;
-
-            font-size: 0.875rem;
-            line-height: 1.25rem;
-
-            box-shadow:
-                0 1px 2px rgba(15, 23, 42, 0.035);
-
-            outline: none;
-
-            transition:
-                border-color 150ms ease,
-                box-shadow 150ms ease,
-                background-color 150ms ease;
+        /* Piso tipográfico (atalho transitório): 9/10/11px -> 12px.
+         * Remover depois de trocar os text-[10px]/[11px] por text-xs. */
+        .text-\[9px\],
+        .text-\[10px\],
+        .text-\[11px\] {
+            font-size: 0.75rem;
+            line-height: 1rem;
         }
 
 
-        .app-input::placeholder {
-            color: #94a3b8;
+        /* =======================================================
+         * 3. COMPONENTES
+         * ======================================================= */
+        @layer components {
+
+            /* ---- Rótulo pequeno em caixa-alta ------------------ */
+            .eyebrow {
+                font-size: 0.75rem;
+                line-height: 1rem;
+                font-weight: 600;
+                letter-spacing: 0.12em;
+                text-transform: uppercase;
+                color: var(--color-muted);
+            }
+
+            /* ---- Números alinhados (processo, datas, valores) -- */
+            .num { font-variant-numeric: tabular-nums; }
+
+            /* ---- Cartão ---------------------------------------- */
+            .card {
+                background: var(--color-app-surface);
+                border: 1px solid var(--color-line);
+                border-radius: 1rem;
+                box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+            }
+
+            /* ---- Botões ---------------------------------------- */
+            .btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.5rem;
+                min-height: 2.5rem;
+                padding: 0 1rem;
+                border: 1px solid transparent;
+                border-radius: 0.75rem;
+                font-size: 0.875rem;
+                line-height: 1.25rem;
+                font-weight: 600;
+                white-space: nowrap;
+                cursor: pointer;
+                transition: background-color 150ms ease,
+                            border-color 150ms ease,
+                            box-shadow 150ms ease;
+            }
+            .btn:disabled,
+            .btn[aria-disabled="true"] {
+                opacity: 0.55;
+                cursor: not-allowed;
+            }
+            .btn-sm { min-height: 2rem; padding: 0 0.75rem; font-size: 0.8125rem; }
+            .btn-lg { min-height: 3rem; padding: 0 1.5rem; }
+
+            .btn-primary { background: var(--color-brand-950); color: #fff; }
+            .btn-primary:hover:not(:disabled) { background: var(--color-brand-800); }
+
+            .btn-accent  { background: var(--color-gold-400); color: var(--color-brand-950); }
+            .btn-accent:hover:not(:disabled) { background: var(--color-gold-300); }
+
+            .btn-secondary {
+                background: #fff;
+                color: var(--color-brand-950);
+                border-color: #cbd5e1;
+            }
+            .btn-secondary:hover:not(:disabled) {
+                background: var(--color-app-soft);
+                border-color: #94a3b8;
+            }
+
+            .btn-ghost { background: transparent; color: var(--color-brand-700); }
+            .btn-ghost:hover:not(:disabled) { background: var(--color-brand-50); }
+
+            .btn-danger { background: #dc2626; color: #fff; }
+            .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+
+            /* ---- Badges (todos com contraste >= 4,5:1) --------- */
+            .badge {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.375rem;
+                padding: 0.125rem 0.625rem;
+                border-radius: 9999px;
+                font-size: 0.75rem;
+                line-height: 1rem;
+                font-weight: 600;
+                white-space: nowrap;
+            }
+            .badge-neutral { background: #f1f5f9; color: #334155; }
+            .badge-info    { background: var(--color-brand-50);  color: var(--color-brand-800); }
+            .badge-success { background: #ecfdf5; color: #065f46; }
+            .badge-warning { background: var(--color-gold-100);  color: var(--color-gold-800); }
+            .badge-danger  { background: #fef2f2; color: #b91c1c; }
+
+            /* ---- Campos de formulário -------------------------- */
+            .app-label {
+                display: block;
+                margin-bottom: 0.375rem;
+                font-size: 0.8125rem;
+                line-height: 1.25rem;
+                font-weight: 600;
+                color: #334155;
+            }
+
+            .app-input {
+                width: 100%;
+                min-height: 2.75rem;
+                padding: 0.65rem 0.95rem;
+                border: 1px solid #cbd5e1;
+                border-radius: 0.75rem;
+                background-color: #fff;
+                color: #172033;
+                font-size: 0.875rem;
+                line-height: 1.25rem;
+                box-shadow: 0 1px 2px rgb(15 23 42 / 0.035);
+                outline: none;
+                transition: border-color 150ms ease,
+                            box-shadow 150ms ease,
+                            background-color 150ms ease;
+            }
+            .app-input::placeholder { color: #64748b; opacity: 0.8; }
+            .app-input:hover        { border-color: #94a3b8; }
+            .app-input:focus {
+                border-color: var(--color-brand-500);
+                box-shadow: 0 0 0 3px rgb(82 125 185 / 0.18),
+                            0 1px 2px rgb(15 23 42 / 0.04);
+            }
+            .app-input:disabled {
+                cursor: not-allowed;
+                border-color: #e2e8f0;
+                background-color: #f8fafc;
+                color: #64748b;
+            }
+            .app-input[aria-invalid="true"] {
+                border-color: #dc2626;
+            }
+            .app-input[aria-invalid="true"]:focus {
+                box-shadow: 0 0 0 3px rgb(220 38 38 / 0.15);
+            }
+            textarea.app-input { min-height: 6.875rem; resize: vertical; }
+            select.app-input   { cursor: pointer; padding-right: 2.5rem; }
+
+            .app-input:-webkit-autofill,
+            .app-input:-webkit-autofill:hover,
+            .app-input:-webkit-autofill:focus {
+                -webkit-text-fill-color: #172033;
+                -webkit-box-shadow: 0 0 0 1000px #fff inset;
+                transition: background-color 9999s ease-out 0s;
+            }
         }
 
-
-        .app-input:hover {
-            border-color: #94a3b8;
-        }
-
-
-        .app-input:focus {
-            border-color: #527db9;
-
-            box-shadow:
-                0 0 0 3px rgba(82, 125, 185, 0.14),
-                0 1px 2px rgba(15, 23, 42, 0.04);
-        }
-
-
-        .app-input:disabled {
-            cursor: not-allowed;
-
-            border-color: #e2e8f0;
-
-            background-color: #f8fafc;
-
-            color: #94a3b8;
-        }
-
-
-        textarea.app-input {
-            min-height: 110px;
-
-            resize: vertical;
-        }
-
-
-        select.app-input {
-            cursor: pointer;
-
-            padding-right: 2.5rem;
-        }
-
-
-        /*
-         * ---------------------------------------------------------
-         * AUTOFILL DO NAVEGADOR
-         * ---------------------------------------------------------
-         */
-
-        .app-input:-webkit-autofill,
-        .app-input:-webkit-autofill:hover,
-        .app-input:-webkit-autofill:focus {
-            -webkit-text-fill-color: #172033;
-
-            -webkit-box-shadow:
-                0 0 0 1000px #ffffff inset;
-
-            transition:
-                background-color 9999s ease-out 0s;
-        }
-
-
-        /*
-         * =========================================================
-         * SELEÇÃO DE TEXTO
-         * =========================================================
-         *
-         * Mantém contraste adequado ao selecionar conteúdo
-         * em textos e campos de formulário.
-         * =========================================================
-         */
-
-        ::selection {
-            background-color: #bfdbfe;
-            color: #17253d;
-        }
-
-
-        ::-moz-selection {
-            background-color: #bfdbfe;
-            color: #17253d;
-        }
-
-
-        input::selection,
-        textarea::selection {
-            background-color: #93c5fd;
-            color: #17253d;
-        }
-
-
-        input::-moz-selection,
-        textarea::-moz-selection {
-            background-color: #93c5fd;
-            color: #17253d;
-        }
-
-
-        /*
-         * ---------------------------------------------------------
-         * DATA E HORÁRIO — CHROME / EDGE
-         * ---------------------------------------------------------
-         *
-         * Garante texto escuro também nos segmentos internos
-         * dos controles nativos de data e horário.
-         * ---------------------------------------------------------
-         */
-
+        /* Controles nativos de data/hora com texto escuro */
         input[type="date"],
         input[type="time"] {
             color: #172033;
@@ -282,89 +332,168 @@
         }
 
 
-        input[type="date"]::-webkit-datetime-edit,
-        input[type="time"]::-webkit-datetime-edit {
-            color: #172033;
+        /* =======================================================
+         * 4. SHELL RESPONSIVO
+         * Sidebar fixa em telas >= 1024px; abaixo disso vira
+         * gaveta (drawer). Funciona SEM editar includes/sidebar.html
+         * ======================================================= */
+        @media (max-width: 1023.98px) {
+
+            #app-sidebar > aside {
+                z-index: 60;
+                transform: translateX(-100%);
+                visibility: hidden;
+                box-shadow: none;
+                transition: transform 220ms ease, visibility 0s linear 220ms;
+            }
+
+            #app-sidebar[data-open="true"] > aside {
+                transform: none;
+                visibility: visible;
+                box-shadow: 0 25px 50px -12px rgb(2 6 23 / 0.5);
+                transition: transform 220ms ease, visibility 0s;
+            }
+
+            /* abre espaço para o botão de menu dentro do topbar */
+            #app-content > header > div:first-child {
+                padding-left: 4.25rem;
+                padding-right: 1rem;
+            }
+
+            html.nav-open { overflow: hidden; }
         }
 
-
-        input[type="date"]::-webkit-datetime-edit-fields-wrapper,
-        input[type="time"]::-webkit-datetime-edit-fields-wrapper {
-            color: #172033;
-        }
-
-
-        input[type="date"]::-webkit-datetime-edit-text,
-        input[type="date"]::-webkit-datetime-edit-day-field,
-        input[type="date"]::-webkit-datetime-edit-month-field,
-        input[type="date"]::-webkit-datetime-edit-year-field,
-        input[type="time"]::-webkit-datetime-edit-hour-field,
-        input[type="time"]::-webkit-datetime-edit-minute-field,
-        input[type="time"]::-webkit-datetime-edit-ampm-field {
-            color: #172033;
+        @media (prefers-reduced-motion: reduce) {
+            #app-sidebar > aside { transition: none !important; }
         }
 
     </style>
 
-
-    {% block extra_head %}
-    {% endblock %}
+    {% block extra_head %}{% endblock %}
 
 </head>
 
 
 <body class="bg-app-bg text-slate-900 antialiased">
 
-
-    <!-- =========================================================
-         SIDEBAR
-    ========================================================== -->
-
-    {% include "includes/sidebar.html" %}
-
-
-    <!-- =========================================================
-         APLICAÇÃO
-    ========================================================== -->
-
-    <div class="min-h-screen pl-72">
+    {# Atalho para usuários de teclado/leitor de tela #}
+    <a
+        href="#main-content"
+        class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-brand-950 focus:shadow-lg"
+    >
+        Pular para o conteúdo
+    </a>
 
 
-        <!-- =====================================================
-             TOPBAR
-        ====================================================== -->
+    {% comment %} =========================================================
+       SIDEBAR  (fixa no desktop · gaveta no mobile/tablet)
+    ========================================================== {% endcomment %}
+    <div id="app-sidebar" data-open="false">
+        {% include "includes/sidebar.html" %}
+    </div>
+
+    <div
+        id="app-sidebar-backdrop"
+        hidden
+        class="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] lg:hidden"
+        aria-hidden="true"
+    ></div>
+
+    <button
+        id="app-sidebar-toggle"
+        type="button"
+        aria-controls="app-sidebar"
+        aria-expanded="false"
+        aria-label="Abrir menu de navegação"
+        class="fixed left-4 top-5 z-40 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-brand-950 shadow-sm transition hover:bg-slate-50 lg:hidden"
+    >
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+             stroke-width="1.8" stroke="currentColor" class="h-5 w-5" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
+        </svg>
+    </button>
+
+
+    {% comment %} =========================================================
+       APLICAÇÃO
+    ========================================================== {% endcomment %}
+    <div id="app-content" class="min-h-screen lg:pl-72">
 
         {% include "includes/topbar.html" %}
 
-
-        <!-- =====================================================
-             CONTEÚDO
-        ====================================================== -->
-
-        <main class="px-8 py-8 lg:px-10">
-
-            {% block content %}
-            {% endblock %}
-
+        <main
+            id="main-content"
+            tabindex="-1"
+            class="mx-auto w-full max-w-[1600px] px-4 py-6 focus:outline-none sm:px-6 lg:px-10 lg:py-8"
+        >
+            {% block content %}{% endblock %}
         </main>
-
 
     </div>
 
 
-    <!-- =========================================================
-         JAVASCRIPT GLOBAL
-    ========================================================== -->
+    {% comment %} =========================================================
+       JAVASCRIPT GLOBAL
+    ========================================================== {% endcomment %}
+    <script src="{% static 'js/clients/client-form.js' %}"></script>
 
-    <script
-        src="{% static 'js/clients/client-form.js' %}"
-    ></script>
+    <script>
+        /* Gaveta de navegação (< lg) */
+        (function () {
+            var sidebar  = document.getElementById("app-sidebar");
+            var backdrop = document.getElementById("app-sidebar-backdrop");
+            var toggle   = document.getElementById("app-sidebar-toggle");
+            if (!sidebar || !backdrop || !toggle) return;
 
+            var desktop = window.matchMedia("(min-width: 1024px)");
 
-    {% block extra_js %}
-    {% endblock %}
+            function setOpen(open, returnFocus) {
+                sidebar.dataset.open = open ? "true" : "false";
+                toggle.setAttribute("aria-expanded", open ? "true" : "false");
+                toggle.setAttribute(
+                    "aria-label",
+                    open ? "Fechar menu de navegação" : "Abrir menu de navegação"
+                );
+                backdrop.hidden = !open;
+                document.documentElement.classList.toggle("nav-open", open);
 
+                if (open) {
+                    var first = sidebar.querySelector("a[href]");
+                    if (first) first.focus({ preventScroll: true });
+                } else if (returnFocus) {
+                    toggle.focus();
+                }
+            }
+
+            toggle.addEventListener("click", function () {
+                setOpen(sidebar.dataset.open !== "true");
+            });
+
+            backdrop.addEventListener("click", function () {
+                setOpen(false, true);
+            });
+
+            document.addEventListener("keydown", function (event) {
+                if (event.key === "Escape" && sidebar.dataset.open === "true") {
+                    setOpen(false, true);
+                }
+            });
+
+            sidebar.addEventListener("click", function (event) {
+                if (event.target.closest("a[href]") && !desktop.matches) {
+                    setOpen(false);
+                }
+            });
+
+            /* ao voltar para desktop, garante estado limpo */
+            var onChange = function (e) { if (e.matches) setOpen(false); };
+            if (desktop.addEventListener) desktop.addEventListener("change", onChange);
+            else desktop.addListener(onChange);
+        })();
+    </script>
+
+    {% block extra_js %}{% endblock %}
 
 </body>
-
 </html>

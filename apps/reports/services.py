@@ -1,14 +1,16 @@
 from apps.clients.models import Client
+from apps.cases.services.access import casos_visiveis_para
 
 
 class ClientDossierService:
 
-    def __init__(self, client):
+    def __init__(self, client, usuario):
         self.client = client
+        self.usuario = usuario
 
     def get_cases(self, case_ids=None):
         cases = (
-            self.client.casos
+            casos_visiveis_para(self.usuario).filter(cliente=self.client)
             .select_related("status")
             .prefetch_related(
                 "historico",

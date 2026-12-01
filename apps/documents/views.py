@@ -1,6 +1,9 @@
+import logging
 from pathlib import Path
 
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Q
 from django.http import FileResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -8,6 +11,10 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.cases.models import CaseHistory, LegalCase
+from apps.cases.services.access import (
+    casos_visiveis_para,
+    usuario_pode_editar_caso,
+)
 from apps.clients.models import Client
 from apps.notifications.services import (
     create_pending_document_notification,
@@ -16,7 +23,12 @@ from apps.notifications.services import (
 )
 
 from .forms import DocumentUploadForm, RequiredDocumentForm
-from .models import Document, RequiredDocument
+from .models import Document, RequiredDocument, PendingFileDeletion, document_upload_path
+from .services.file_cleanup import process_pending_deletion
+
+
+logger = logging.getLogger(__name__)
+
 
 
 def _is_ajax(request):
@@ -38,7 +50,7 @@ def document_list(request):
             "caso__status",
             "enviado_por",
         )
-        .all()
+        .filter(caso__in=casos_visiveis_para(request.user))
         .order_by("-criado_em")
     )
 
@@ -66,11 +78,11 @@ def document_list(request):
             nome_original__iendswith=f".{file_type}"
         )
 
-    clients = Client.objects.order_by(
-        "nome_completo"
-    )
+    clients = Client.objects.filter(
+        casos__in=casos_visiveis_para(request.user)
+    ).distinct().order_by("nome_completo")
 
-    all_document_names = Document.objects.values_list(
+    all_document_names = documents.values_list(
         "nome_original",
         flat=True,
     )
@@ -108,12 +120,15 @@ def document_list(request):
 @login_required
 def document_upload(request, case_pk):
     legal_case = get_object_or_404(
-        LegalCase.objects.select_related(
+        casos_visiveis_para(request.user).select_related(
             "cliente",
             "status",
         ),
         pk=case_pk,
     )
+
+    if not usuario_pode_editar_caso(request.user, legal_case):
+        raise PermissionDenied
 
     if request.method == "POST":
         form = DocumentUploadForm(
@@ -126,48 +141,64 @@ def document_upload(request, case_pk):
             descricao = form.cleaned_data["descricao"]
 
             documents_created = []
+            saved_files = []
+            try:
+                with transaction.atomic():
+                    for uploaded_file in arquivos:
+                        document = Document(
+                            caso=legal_case,
+                            arquivo=uploaded_file,
+                            nome_original=uploaded_file.name,
+                            descricao=descricao,
+                            enviado_por=request.user,
+                        )
+                        # Reserve the generated path before writing. If storage
+                        # fails midway, we still know which partial file to clean.
+                        storage = document.arquivo.storage
+                        candidate = document_upload_path(document, uploaded_file.name)
+                        if storage.exists(candidate):
+                            raise RuntimeError("Nome de arquivo gerado já existe.")
+                        try:
+                            saved_name = storage.save(candidate, uploaded_file)
+                        except Exception:
+                            try:
+                                storage.delete(candidate)
+                            except Exception:
+                                logger.exception(
+                                    "Falha ao limpar arquivo parcial após erro de upload: %s",
+                                    candidate,
+                                )
+                            raise
+                        saved_files.append((storage, saved_name))
+                        document.arquivo.name = saved_name
+                        document.arquivo._committed = True
+                        document.save()
+                        documents_created.append(document)
 
-            for uploaded_file in arquivos:
-                document = Document.objects.create(
-                    caso=legal_case,
-                    arquivo=uploaded_file,
-                    nome_original=uploaded_file.name,
-                    descricao=descricao,
-                    enviado_por=request.user,
-                )
+                    quantidade = len(documents_created)
+                    if quantidade == 1:
+                        titulo = "Documento anexado"
+                        descricao_historico = (
+                            f"Documento '{documents_created[0].nome_original}' foi anexado ao caso."
+                        )
+                    else:
+                        titulo = "Documentos anexados"
+                        nomes = ", ".join(d.nome_original for d in documents_created)
+                        descricao_historico = f"{quantidade} documentos foram anexados: {nomes}."
 
-                documents_created.append(document)
-
-            quantidade = len(documents_created)
-
-            if quantidade == 1:
-                titulo = "Documento anexado"
-
-                descricao_historico = (
-                    f"Documento "
-                    f"'{documents_created[0].nome_original}' "
-                    f"foi anexado ao caso."
-                )
-
-            else:
-                titulo = "Documentos anexados"
-
-                nomes = ", ".join(
-                    document.nome_original
-                    for document in documents_created
-                )
-
-                descricao_historico = (
-                    f"{quantidade} documentos foram anexados: "
-                    f"{nomes}."
-                )
-
-            CaseHistory.objects.create(
-                caso=legal_case,
-                usuario=request.user,
-                titulo=titulo,
-                descricao=descricao_historico,
-            )
+                    CaseHistory.objects.create(
+                        caso=legal_case,
+                        usuario=request.user,
+                        titulo=titulo,
+                        descricao=descricao_historico,
+                    )
+            except Exception:
+                for storage, name in reversed(saved_files):
+                    try:
+                        storage.delete(name)
+                    except Exception:
+                        logger.exception("Falha ao limpar upload após rollback: %s", name)
+                raise
 
             return redirect(
                 "cases:detail",
@@ -195,7 +226,9 @@ def document_upload(request, case_pk):
 @login_required
 def document_download(request, pk):
     document = get_object_or_404(
-        Document.objects.select_related(
+        Document.objects.filter(
+            caso__in=casos_visiveis_para(request.user)
+        ).select_related(
             "caso",
             "caso__cliente",
         ),
@@ -218,30 +251,38 @@ def document_download(request, pk):
 @require_POST
 def document_delete(request, pk):
     document = get_object_or_404(
-        Document.objects.select_related(
+        Document.objects.filter(
+            caso__in=casos_visiveis_para(request.user)
+        ).select_related(
             "caso",
         ),
         pk=pk,
     )
 
+    if not usuario_pode_editar_caso(request.user, document.caso):
+        raise PermissionDenied
+
     legal_case = document.caso
     nome_original = document.nome_original
 
-    document.arquivo.delete(
-        save=False
-    )
+    file_name = document.arquivo.name
 
-    document.delete()
-
-    CaseHistory.objects.create(
-        caso=legal_case,
-        usuario=request.user,
-        titulo="Documento removido",
-        descricao=(
-            f"O documento '{nome_original}' "
-            f"foi removido do caso."
-        ),
-    )
+    with transaction.atomic():
+        # Lock and re-check existence to avoid two simultaneous deletions.
+        locked = Document.objects.select_for_update().filter(pk=document.pk).first()
+        if locked is None:
+            from django.http import Http404
+            raise Http404
+        locked.delete()
+        CaseHistory.objects.create(
+            caso=legal_case,
+            usuario=request.user,
+            titulo="Documento removido",
+            descricao=f"O documento '{nome_original}' foi removido do caso.",
+        )
+        # Persist cleanup intent in the same transaction as the deletion.
+        pending, _ = PendingFileDeletion.objects.get_or_create(arquivo=file_name)
+        transaction.on_commit(lambda pending_id=pending.pk: process_pending_deletion(pending_id))
 
     return redirect(
         "cases:detail",
@@ -257,12 +298,15 @@ def document_delete(request, pk):
 @login_required
 def required_document_create(request, case_pk):
     legal_case = get_object_or_404(
-        LegalCase.objects.select_related(
+        casos_visiveis_para(request.user).select_related(
             "cliente",
             "status",
         ),
         pk=case_pk,
     )
+
+    if not usuario_pode_editar_caso(request.user, legal_case):
+        raise PermissionDenied
 
     if request.method == "POST":
         form = RequiredDocumentForm(
@@ -275,28 +319,29 @@ def required_document_create(request, case_pk):
             )
 
             required_document.caso = legal_case
-            required_document.save()
+            with transaction.atomic():
+                required_document.save()
 
-            CaseHistory.objects.create(
-                caso=legal_case,
-                usuario=request.user,
-                titulo="Documento solicitado",
-                descricao=(
-                    f"O documento "
-                    f"'{required_document.nome}' "
-                    f"foi adicionado à documentação "
-                    f"necessária."
-                ),
-            )
+                CaseHistory.objects.create(
+                    caso=legal_case,
+                    usuario=request.user,
+                    titulo="Documento solicitado",
+                    descricao=(
+                        f"O documento "
+                        f"'{required_document.nome}' "
+                        f"foi adicionado à documentação "
+                        f"necessária."
+                    ),
+                )
 
-            # ==================================================
-            # NOTIFICAÇÃO
-            # ==================================================
+                # ==================================================
+                # NOTIFICAÇÃO
+                # ==================================================
 
-            create_pending_document_notification(
-                required_document=required_document,
-                usuario=request.user,
-            )
+                create_pending_document_notification(
+                    required_document=required_document,
+                    usuario=request.user,
+                )
 
             if _is_ajax(request):
                 return JsonResponse(
@@ -352,12 +397,17 @@ def required_document_create(request, case_pk):
 @require_POST
 def required_document_toggle(request, pk):
     required_document = get_object_or_404(
-        RequiredDocument.objects.select_related(
+        RequiredDocument.objects.filter(
+            caso__in=casos_visiveis_para(request.user)
+        ).select_related(
             "caso",
             "caso__cliente",
         ),
         pk=pk,
     )
+
+    if not usuario_pode_editar_caso(request.user, required_document.caso):
+        raise PermissionDenied
 
     if required_document.recebido:
         # ======================================================
@@ -391,34 +441,35 @@ def required_document_toggle(request, pk):
             f"foi marcado como recebido."
         )
 
-    required_document.save(
-        update_fields=[
-            "recebido",
-            "recebido_em",
-        ]
-    )
-
-    CaseHistory.objects.create(
-        caso=required_document.caso,
-        usuario=request.user,
-        titulo=titulo,
-        descricao=descricao,
-    )
-
-    # ==========================================================
-    # SINCRONIZAÇÃO DA NOTIFICAÇÃO
-    # ==========================================================
-
-    if required_document.recebido:
-        resolve_pending_document_notification(
-            required_document=required_document,
+    with transaction.atomic():
+        required_document.save(
+            update_fields=[
+                "recebido",
+                "recebido_em",
+            ]
         )
 
-    else:
-        reopen_pending_document_notification(
-            required_document=required_document,
+        CaseHistory.objects.create(
+            caso=required_document.caso,
             usuario=request.user,
+            titulo=titulo,
+            descricao=descricao,
         )
+
+        # ==========================================================
+        # SINCRONIZAÇÃO DA NOTIFICAÇÃO
+        # ==========================================================
+
+        if required_document.recebido:
+            resolve_pending_document_notification(
+                required_document=required_document,
+            )
+
+        else:
+            reopen_pending_document_notification(
+                required_document=required_document,
+                usuario=request.user,
+            )
 
     return redirect(
         "cases:detail",
@@ -435,11 +486,16 @@ def required_document_toggle(request, pk):
 @require_POST
 def required_document_delete(request, pk):
     required_document = get_object_or_404(
-        RequiredDocument.objects.select_related(
+        RequiredDocument.objects.filter(
+            caso__in=casos_visiveis_para(request.user)
+        ).select_related(
             "caso",
         ),
         pk=pk,
     )
+
+    if not usuario_pode_editar_caso(request.user, required_document.caso):
+        raise PermissionDenied
 
     legal_case = required_document.caso
     nome = required_document.nome
@@ -448,21 +504,22 @@ def required_document_delete(request, pk):
     # REMOVE A NOTIFICAÇÃO ANTES DO OBJETO SER EXCLUÍDO
     # ==========================================================
 
-    resolve_pending_document_notification(
-        required_document=required_document,
-    )
+    with transaction.atomic():
+        resolve_pending_document_notification(
+            required_document=required_document,
+        )
 
-    required_document.delete()
+        required_document.delete()
 
-    CaseHistory.objects.create(
-        caso=legal_case,
-        usuario=request.user,
-        titulo="Documento removido do checklist",
-        descricao=(
-            f"O documento '{nome}' foi removido "
-            f"da documentação necessária."
-        ),
-    )
+        CaseHistory.objects.create(
+            caso=legal_case,
+            usuario=request.user,
+            titulo="Documento removido do checklist",
+            descricao=(
+                f"O documento '{nome}' foi removido "
+                f"da documentação necessária."
+            ),
+        )
 
     return redirect(
         "cases:detail",

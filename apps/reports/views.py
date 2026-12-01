@@ -3,6 +3,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 
 from apps.clients.models import Client
+from apps.cases.services.access import casos_visiveis_para
 
 from .pdf import ClientDossierPDF
 from .services import ClientDossierService
@@ -54,7 +55,7 @@ def client_dossier(request, client_pk):
     """
 
     client = get_object_or_404(
-        Client,
+        Client.objects.filter(casos__in=casos_visiveis_para(request.user)).distinct(),
         pk=client_pk,
     )
 
@@ -63,7 +64,7 @@ def client_dossier(request, client_pk):
     # ==========================================================
 
     selected_case_ids = list(
-        client.casos.values_list(
+        casos_visiveis_para(request.user).filter(cliente=client).values_list(
             "pk",
             flat=True,
         )
@@ -112,7 +113,7 @@ def client_dossier(request, client_pk):
         # ------------------------------------------------------
 
         client_case_ids = set(
-            client.casos.values_list(
+            casos_visiveis_para(request.user).filter(cliente=client).values_list(
                 "pk",
                 flat=True,
             )
@@ -161,7 +162,7 @@ def client_dossier(request, client_pk):
     # ==========================================================
 
     service = ClientDossierService(
-        client
+        client, usuario=request.user
     )
 
     data = service.get_data(

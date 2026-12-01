@@ -8,6 +8,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from apps.agenda.models import AgendaEvent
+from apps.cases.services.access import casos_visiveis_para
+from apps.accounts.services.permissions import pode_editar_conteudo_juridico
 
 from .forms import ClientForm
 from .models import Client
@@ -232,9 +234,9 @@ def client_detail(request, pk):
     )
 
     cases = (
-        client.casos
+        casos_visiveis_para(request.user)
+        .filter(cliente=client)
         .select_related("status")
-        .all()
     )
 
     active_cases_count = (
@@ -252,6 +254,7 @@ def client_detail(request, pk):
         .select_related("caso")
         .filter(
             caso__cliente=client,
+            caso__in=cases,
             data__gte=today,
         )
         .order_by(
@@ -267,6 +270,7 @@ def client_detail(request, pk):
         {
             "client": client,
             "cases": cases,
+            "pode_criar_caso": pode_editar_conteudo_juridico(request.user),
             "active_cases_count": (
                 active_cases_count
             ),

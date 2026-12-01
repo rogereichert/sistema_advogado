@@ -68,7 +68,8 @@
         </div>
 
 
-        <a
+        {% if pode_editar_caso %}
+<a
             href="{% url 'documents:required_create' case.pk %}"
             data-required-document-modal-open
             data-required-document-url="{% url 'documents:required_create' case.pk %}"
@@ -92,6 +93,7 @@
 
             Solicitar documento
         </a>
+{% endif %}
 
     </header>
 
@@ -247,7 +249,8 @@
                              TOGGLE
                         ============================================== -->
 
-                        <form
+                        {% if pode_editar_caso %}
+<form
                             method="post"
                             action="{% url 'documents:required_toggle' item.pk %}"
                             class="
@@ -312,6 +315,7 @@
                             </button>
 
                         </form>
+{% endif %}
 
 
                         <!-- =============================================
@@ -417,7 +421,8 @@
                              REMOVER
                         ============================================== -->
 
-                        <form
+                        {% if pode_editar_caso %}
+<form
                             method="post"
                             action="{% url 'documents:required_delete' item.pk %}"
                             class="
@@ -455,6 +460,7 @@
                             </button>
 
                         </form>
+{% endif %}
 
                     </div>
 
@@ -518,7 +524,8 @@
                 </p>
 
 
-                <a
+                {% if pode_editar_caso %}
+<a
                     href="{% url 'documents:required_create' case.pk %}"
                     data-required-document-modal-open
                     data-required-document-url="{% url 'documents:required_create' case.pk %}"
@@ -542,6 +549,7 @@
 
                     Solicitar primeiro documento
                 </a>
+{% endif %}
 
             </div>
 

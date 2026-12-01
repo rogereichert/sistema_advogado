@@ -128,3 +128,15 @@ class RequiredDocument(models.Model):
 
     def __str__(self):
         return f"{self.nome} - {self.caso.titulo}"
+
+class PendingFileDeletion(models.Model):
+    """Durable, retryable physical cleanup request after document deletion."""
+
+    arquivo = models.CharField(max_length=1024, unique=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+    tentativas = models.PositiveIntegerField(default=0)
+    ultimo_erro = models.TextField(blank=True)
+
+    class Meta:
+        verbose_name = "Exclusão física pendente"
+        verbose_name_plural = "Exclusões físicas pendentes"

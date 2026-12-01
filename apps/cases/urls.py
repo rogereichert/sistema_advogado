@@ -7,6 +7,9 @@ app_name = "cases"
 
 
 urlpatterns = [
+    path("<int:pk>/responsabilidade/transferir/", views.responsabilidade_transferir, name="responsabilidade_transferir"),
+    path("<int:pk>/participantes/adicionar/", views.participante_adicionar, name="participante_adicionar"),
+    path("<int:pk>/participantes/<int:participante_pk>/remover/", views.participante_remover, name="participante_remover"),
     path(
         "datajud/consultar/",
         views.datajud_consultar_processo,

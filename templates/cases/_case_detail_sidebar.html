@@ -256,7 +256,8 @@
         </div>
 
 
-        <!-- EDITAR DADOS -->
+        <!-- EDITAR DADOS: somente usuários autorizados -->
+        {% if pode_editar_caso %}
 
         <footer
             class="border-t border-brand-100 bg-slate-50/40 px-5 py-4 sm:px-6"
@@ -286,6 +287,7 @@
             </a>
 
         </footer>
+        {% endif %}
 
     </section>
 
@@ -401,12 +403,14 @@
                     </p>
 
 
+                    {% if pode_editar_caso %}
                     <a
                         href="{% url 'cases:update' case.pk %}"
                         class="mt-4 inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-gold-200 bg-white px-3 text-xs font-semibold text-gold-800 shadow-sm transition hover:bg-gold-50 focus:outline-none focus:ring-4 focus:ring-gold-100"
                     >
                         Adicionar observação
                     </a>
+                    {% endif %}
 
                 </div>
 
@@ -415,7 +419,7 @@
         </div>
 
 
-        {% if case.observacoes %}
+        {% if case.observacoes and pode_editar_caso %}
 
             <footer
                 class="border-t border-gold-100 bg-gold-50/30 px-5 py-4 sm:px-6"

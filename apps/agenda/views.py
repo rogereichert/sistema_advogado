@@ -6,12 +6,13 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.http import JsonResponse
+from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from apps.cases.models import CaseHistory, LegalCase
+from apps.cases.services.access import casos_visiveis_para, usuario_pode_editar_caso
 
 from .forms import AgendaEventForm, AgendaRescheduleForm
 from .models import AgendaEvent, GoogleCalendarConnection
@@ -30,6 +31,16 @@ from .services.google_calendar import (
 # =========================================================
 # HELPERS
 # =========================================================
+
+
+def _editable_event_or_response(request, pk):
+    event = get_object_or_404(
+        AgendaEvent.objects.select_related("caso", "caso__cliente", "criado_por")
+        .filter(caso__in=casos_visiveis_para(request.user)), pk=pk
+    )
+    if not usuario_pode_editar_caso(request.user, event.caso):
+        return None, HttpResponseForbidden("Sem permissão para alterar este compromisso.")
+    return event, None
 
 
 def _is_ajax(request):
@@ -318,6 +329,7 @@ def agenda_list(request):
     # Nenhuma sincronização Google é executada nesta view.
     active_events_queryset = (
         AgendaEvent.objects
+        .filter(caso__in=casos_visiveis_para(request.user))
         .select_related("caso", "caso__cliente", "concluido_por")
         .filter(status__in=active_statuses)
     )
@@ -345,6 +357,7 @@ def agenda_list(request):
 
     pending_queryset = (
         AgendaEvent.objects
+        .filter(caso__in=casos_visiveis_para(request.user))
         .select_related("caso", "caso__cliente", "concluido_por")
         .filter(
             data__lt=today,
@@ -355,6 +368,7 @@ def agenda_list(request):
 
     historical_queryset = (
         AgendaEvent.objects
+        .filter(caso__in=casos_visiveis_para(request.user))
         .select_related(
             "caso",
             "caso__cliente",
@@ -400,6 +414,26 @@ def agenda_list(request):
         paginator = Paginator(selected_queryset, items_per_page)
         page_obj = paginator.get_page(request.GET.get("page"))
         agenda_events = page_obj.object_list
+
+    # Permissão por compromisso: leitura administrativa não concede escrita.
+    # Materializar apenas os registros exibidos, sem alterar os filtros.
+    upcoming_events = list(upcoming_events)
+    pending_confirmation_events = list(pending_confirmation_events)
+    historical_events = list(historical_events)
+    if agenda_events is not None:
+        agenda_events = list(agenda_events)
+
+    rendered_events = (
+        upcoming_events + pending_confirmation_events + historical_events
+        + (agenda_events or [])
+    )
+    can_edit_by_case = {}
+    for event in rendered_events:
+        if event.caso_id not in can_edit_by_case:
+            can_edit_by_case[event.caso_id] = usuario_pode_editar_caso(
+                request.user, event.caso
+            )
+        event.pode_editar = can_edit_by_case[event.caso_id]
 
     google_connection = (
         GoogleCalendarConnection.objects
@@ -457,12 +491,15 @@ def agenda_list(request):
 @login_required
 def agenda_create(request, case_pk):
     legal_case = get_object_or_404(
-        LegalCase.objects.select_related(
+        casos_visiveis_para(request.user).select_related(
             "cliente",
             "status",
         ),
         pk=case_pk,
     )
+
+    if not usuario_pode_editar_caso(request.user, legal_case):
+        return HttpResponseForbidden("Sem permissão para criar compromissos.")
 
     if request.method == "POST":
         form = AgendaEventForm(
@@ -478,36 +515,37 @@ def agenda_create(request, case_pk):
             event.criado_por = request.user
 
             # O LexControl é sempre a fonte principal.
-            event.save()
+            with transaction.atomic():
+                event.save()
 
-            date_text = event.data.strftime(
-                "%d/%m/%Y"
-            )
-
-            if event.hora:
-                time_text = event.hora.strftime(
-                    "%H:%M"
+                date_text = event.data.strftime(
+                    "%d/%m/%Y"
                 )
 
-                event_description = (
-                    f"{event.get_tipo_display()} "
-                    f"'{event.titulo}' agendado para "
-                    f"{date_text} às {time_text}."
-                )
+                if event.hora:
+                    time_text = event.hora.strftime(
+                        "%H:%M"
+                    )
 
-            else:
-                event_description = (
-                    f"{event.get_tipo_display()} "
-                    f"'{event.titulo}' agendado para "
-                    f"{date_text}."
-                )
+                    event_description = (
+                        f"{event.get_tipo_display()} "
+                        f"'{event.titulo}' agendado para "
+                        f"{date_text} às {time_text}."
+                    )
 
-            CaseHistory.objects.create(
-                caso=legal_case,
-                usuario=request.user,
-                titulo="Compromisso agendado",
-                descricao=event_description,
-            )
+                else:
+                    event_description = (
+                        f"{event.get_tipo_display()} "
+                        f"'{event.titulo}' agendado para "
+                        f"{date_text}."
+                    )
+
+                CaseHistory.objects.create(
+                    caso=legal_case,
+                    usuario=request.user,
+                    titulo="Compromisso agendado",
+                    descricao=event_description,
+                )
 
             google_sync = (
                 _sync_created_event_with_google(
@@ -603,13 +641,9 @@ def agenda_create(request, case_pk):
 
 @login_required
 def agenda_update(request, pk):
-    event = get_object_or_404(
-        AgendaEvent.objects.select_related(
-            "caso",
-            "caso__cliente",
-        ),
-        pk=pk,
-    )
+    event, denied = _editable_event_or_response(request, pk)
+    if denied is not None:
+        return denied
 
     if request.method == "POST":
         form = AgendaEventForm(
@@ -619,19 +653,21 @@ def agenda_update(request, pk):
 
         if form.is_valid():
             has_changes = form.has_changed()
-            updated_event = form.save()
+            with transaction.atomic():
+                updated_event = form.save()
+
+                if has_changes:
+                    CaseHistory.objects.create(
+                        caso=updated_event.caso,
+                        usuario=request.user,
+                        titulo="Compromisso atualizado",
+                        descricao=(
+                            f"O compromisso "
+                            f"'{updated_event.titulo}' foi atualizado."
+                        ),
+                    )
 
             if has_changes:
-                CaseHistory.objects.create(
-                    caso=updated_event.caso,
-                    usuario=request.user,
-                    titulo="Compromisso atualizado",
-                    descricao=(
-                        f"O compromisso "
-                        f"'{updated_event.titulo}' foi atualizado."
-                    ),
-                )
-
                 google_sync = (
                     _sync_updated_event_with_google(
                         updated_event,
@@ -772,14 +808,9 @@ def agenda_reschedule(request, pk):
     mesmo evento correspondente no Google Agenda.
     """
 
-    event = get_object_or_404(
-        AgendaEvent.objects.select_related(
-            "caso",
-            "caso__cliente",
-            "criado_por",
-        ),
-        pk=pk,
-    )
+    event, denied = _editable_event_or_response(request, pk)
+    if denied is not None:
+        return denied
 
     allowed_statuses = {
         event.Status.SCHEDULED,
@@ -956,14 +987,9 @@ def agenda_confirm(request, pk):
     o compromisso correspondente no Google Agenda.
     """
 
-    event = get_object_or_404(
-        AgendaEvent.objects.select_related(
-            "caso",
-            "caso__cliente",
-            "criado_por",
-        ),
-        pk=pk,
-    )
+    event, denied = _editable_event_or_response(request, pk)
+    if denied is not None:
+        return denied
 
     # -----------------------------------------------------
     # PROTEÇÃO CONTRA CONFIRMAÇÃO DUPLICADA
@@ -1069,14 +1095,9 @@ def agenda_cancel(request, pk):
     Uma falha no Google nunca desfaz o cancelamento local.
     """
 
-    event = get_object_or_404(
-        AgendaEvent.objects.select_related(
-            "caso",
-            "caso__cliente",
-            "criado_por",
-        ),
-        pk=pk,
-    )
+    event, denied = _editable_event_or_response(request, pk)
+    if denied is not None:
+        return denied
 
     allowed_statuses = {
         event.Status.SCHEDULED,
@@ -1209,14 +1230,9 @@ def agenda_complete(request, pk):
     o compromisso correspondente no Google Agenda.
     """
 
-    event = get_object_or_404(
-        AgendaEvent.objects.select_related(
-            "caso",
-            "caso__cliente",
-            "criado_por",
-        ),
-        pk=pk,
-    )
+    event, denied = _editable_event_or_response(request, pk)
+    if denied is not None:
+        return denied
 
     # -----------------------------------------------------
     # PROTEÇÃO CONTRA CONCLUSÃO DUPLICADA
@@ -1348,14 +1364,9 @@ def agenda_not_completed(request, pk):
     o compromisso correspondente no Google Agenda.
     """
 
-    event = get_object_or_404(
-        AgendaEvent.objects.select_related(
-            "caso",
-            "caso__cliente",
-            "criado_por",
-        ),
-        pk=pk,
-    )
+    event, denied = _editable_event_or_response(request, pk)
+    if denied is not None:
+        return denied
 
     allowed_statuses = {
         event.Status.SCHEDULED,
@@ -1663,6 +1674,7 @@ def google_calendar_sync(request):
         )
         .filter(
             criado_por=request.user,
+            caso__in=casos_visiveis_para(request.user),
         )
         .exclude(
             google_event_id="",
@@ -1692,6 +1704,8 @@ def google_calendar_sync(request):
     auth_error = False
 
     for event in events:
+        if not usuario_pode_editar_caso(request.user, event.caso):
+            continue
         checked_count += 1
 
         try:
@@ -1852,14 +1866,29 @@ def google_calendar_resend(request, pk):
     """
 
     event = get_object_or_404(
-        AgendaEvent.objects.select_related(
-            "caso",
-            "caso__cliente",
-            "criado_por",
-        ),
-        pk=pk,
-        criado_por=request.user,
+    AgendaEvent.objects.select_related(
+        "caso",
+        "caso__cliente",
+        "criado_por",
+    ),
+    pk=pk,
+    caso__in=casos_visiveis_para(request.user),
     )
+
+    if not usuario_pode_editar_caso(request.user, event.caso):
+        return HttpResponseForbidden(
+            "Sem permissão para reenviar este compromisso."
+        )
+
+    # O reenvio utiliza a conta Google vinculada ao criador.
+    if event.criado_por_id != request.user.pk:
+        return HttpResponseForbidden(
+            "Somente o criador pode reenviar este compromisso "
+            "para sua conta Google."
+        )
+
+    if not usuario_pode_editar_caso(request.user, event.caso):
+        return HttpResponseForbidden("Sem permissão para reenviar este compromisso.")
 
     if (
         event.google_sync_status

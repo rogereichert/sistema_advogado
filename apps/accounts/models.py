@@ -3,6 +3,18 @@ from django.db import models
 
 
 class User(AbstractUser):
+    class Perfil(models.TextChoices):
+        NAO_DEFINIDO = "NAO_DEFINIDO", "Não definido"
+        ADMIN = "ADMIN", "Administrador"
+        LAWYER = "LAWYER", "Advogado"
+        SECRETARY = "SECRETARY", "Secretária"
+
+    perfil = models.CharField(
+        max_length=20,
+        choices=Perfil.choices,
+        default=Perfil.NAO_DEFINIDO,
+        verbose_name="Perfil funcional",
+    )
     nome_completo = models.CharField(
         max_length=255,
         verbose_name="Nome completo",
@@ -30,6 +42,15 @@ class User(AbstractUser):
         max_length=2,
         blank=True,
         verbose_name="UF da OAB",
+    )
+
+    habilitado_como_advogado = models.BooleanField(
+        default=False,
+        verbose_name="Habilitado como advogado",
+        help_text=(
+            "Autorização interna provisória para assumir "
+            "a responsabilidade principal por casos jurídicos."
+        ),
     )
 
     telefone = models.CharField(

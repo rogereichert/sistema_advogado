@@ -74,7 +74,8 @@
              NOVO CASO
         ====================================================== -->
 
-        <a
+        {% if pode_criar_caso %}
+<a
             href="{% url 'cases:create' client.pk %}"
             data-case-modal-open
             data-case-url="{% url 'cases:create' client.pk %}"
@@ -98,6 +99,7 @@
 
             <span>Adicionar caso</span>
         </a>
+{% endif %}
 
     </header>
 
@@ -429,7 +431,8 @@
 
             <!-- CTA -->
 
-            <a
+            {% if pode_criar_caso %}
+<a
                 href="{% url 'cases:create' client.pk %}"
                 data-case-modal-open
                 data-case-url="{% url 'cases:create' client.pk %}"
@@ -453,6 +456,7 @@
 
                 <span>Criar primeiro caso</span>
             </a>
+{% endif %}
 
         </div>
 

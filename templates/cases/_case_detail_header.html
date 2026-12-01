@@ -181,7 +181,8 @@
                  NOVA MOVIMENTAÇÃO
             ================================================== -->
 
-            <a
+            {% if pode_editar_caso %}
+<a
                 href="{% url 'cases:movement_create' case.pk %}"
                 data-movement-modal-open
                 data-movement-url="{% url 'cases:movement_create' case.pk %}"
@@ -205,13 +206,15 @@
 
                 Nova movimentação
             </a>
+{% endif %}
 
 
             <!-- =================================================
                  NOVO COMPROMISSO
             ================================================== -->
 
-            <a
+            {% if pode_editar_caso %}
+<a
                 href="{% url 'agenda:create' case.pk %}"
                 data-agenda-modal-open
                 data-agenda-url="{% url 'agenda:create' case.pk %}"
@@ -235,6 +238,7 @@
 
                 Compromisso
             </a>
+{% endif %}
 
 
             <!-- =================================================
@@ -242,7 +246,8 @@
                  Mantido como página tradicional por enquanto.
             ================================================== -->
 
-            <a
+            {% if pode_editar_caso %}
+<a
                 href="{% url 'documents:upload' case.pk %}"
                 class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 shadow-sm transition hover:border-brand-200 hover:bg-brand-50/50 hover:text-brand-800 focus:outline-none focus:ring-4 focus:ring-brand-100"
             >
@@ -264,13 +269,15 @@
 
                 Anexar
             </a>
+{% endif %}
 
 
             <!-- =================================================
                  EDITAR CASO
             ================================================== -->
 
-            <a
+            {% if pode_editar_caso %}
+<a
                 href="{% url 'cases:update' case.pk %}"
                 data-case-modal-open
                 data-case-url="{% url 'cases:update' case.pk %}"
@@ -300,6 +307,7 @@
 
                 Editar
             </a>
+{% endif %}
 
         </div>
 

@@ -63,7 +63,8 @@
         </div>
 
 
-        <a
+        {% if pode_editar_caso %}
+<a
             href="{% url 'cases:movement_create' case.pk %}"
             data-movement-modal-open
             data-movement-url="{% url 'cases:movement_create' case.pk %}"
@@ -87,6 +88,7 @@
 
             Nova movimentação
         </a>
+{% endif %}
 
     </header>
 
@@ -321,7 +323,8 @@
                 </p>
 
 
-                <a
+                {% if pode_editar_caso %}
+<a
                     href="{% url 'cases:movement_create' case.pk %}"
                     data-movement-modal-open
                     data-movement-url="{% url 'cases:movement_create' case.pk %}"
@@ -345,6 +348,7 @@
 
                     Registrar movimentação
                 </a>
+{% endif %}
 
             </div>
 

@@ -20,8 +20,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
 # Permite OAuth via HTTP somente no ambiente local de desenvolvimento.
-if DEBUG := os.getenv("DEBUG", "False").lower() == "true":
-    os.environ["OAUTHLIB_INSECURE_TRANSPORT"] = "1"
+
 
 # Google Calendar
 GOOGLE_CALENDAR_CLIENT_ID = os.getenv("GOOGLE_CALENDAR_CLIENT_ID")
@@ -44,15 +43,36 @@ DATAJUD_API_KEY = os.getenv("DATAJUD_API_KEY")
 # SECURITY WARNING: keep the secret key used in production secret!
 # SECRET_KEY = 'django-insecure-&a3xk=#@86o^-npzbf-^%ldegg^+or$_fp=49bji_ui&x_1qhf'
 SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    raise RuntimeError("SECRET_KEY deve ser definida no ambiente.")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 # DEBUG = True
 DEBUG = os.getenv("DEBUG", "False").lower() == "true"
 
-if DEBUG:
+# OAuth sem HTTPS somente no desenvolvimento local, nunca em produção.
+if DEBUG and os.getenv("GOOGLE_CALENDAR_REDIRECT_URI", "http://127.0.0.1:8000/agenda/google/callback/").startswith(
+    ("http://127.0.0.1:", "http://localhost:")
+):
     os.environ["OAUTHLIB_INSECURE_TRANSPORT"] = "1"
+else:
+    os.environ.pop("OAUTHLIB_INSECURE_TRANSPORT", None)
 
-ALLOWED_HOSTS = ["*"]
+ALLOWED_HOSTS = [host.strip() for host in os.getenv(
+    "ALLOWED_HOSTS", "127.0.0.1,localhost" if DEBUG else ""
+).split(",") if host.strip()]
+if not DEBUG and not ALLOWED_HOSTS:
+    raise RuntimeError("ALLOWED_HOSTS deve ser configurado em produção.")
+
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_SSL_REDIRECT = not DEBUG and os.getenv("SECURE_SSL_REDIRECT", "true").lower() == "true"
+SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "0")) if not DEBUG else 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG and os.getenv("SECURE_HSTS_INCLUDE_SUBDOMAINS", "false").lower() == "true"
+SECURE_HSTS_PRELOAD = not DEBUG and os.getenv("SECURE_HSTS_PRELOAD", "false").lower() == "true"
+# Configure SECURE_PROXY_SSL_HEADER somente se o proxy HTTPS for confiável.
+
 
 
 # Application definition
@@ -125,18 +145,10 @@ DATABASES = {
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
 AUTH_PASSWORD_VALIDATORS = [
-    # {
-    #     'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
-    # },
-    # {
-    #     'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
-    # },
-    # {
-    #     'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
-    # },
-    # {
-    #     'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
-    # },
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
 
