@@ -1,7 +1,0 @@
-{% extends "base.html" %}
-{% block title %}Equipe | Gestão Jurídica{% endblock %}
-{% block content %}
-<section class="mx-auto max-w-5xl space-y-6">
-<div class="flex flex-wrap items-center justify-between gap-4"><div><h1 class="font-display text-3xl font-semibold text-slate-900">Equipe do escritório</h1><p class="mt-2 text-sm text-slate-600">Gerencie contas e perfis. Acesso aos processos é atribuído separadamente.</p></div><a href="{% url 'accounts:equipe_create' %}" class="rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white">Novo integrante</a></div>
-<div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm"><table class="min-w-full divide-y divide-slate-100 text-left text-sm"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-4">Nome</th><th class="p-4">Usuário</th><th class="p-4">Perfil</th><th class="p-4">Situação</th><th class="p-4">Ação</th></tr></thead><tbody class="divide-y divide-slate-100">{% for membro in usuarios %}<tr><td class="p-4 font-medium">{{ membro.nome_completo|default:membro.username }}</td><td class="p-4">{{ membro.username }}</td><td class="p-4">{{ membro.get_perfil_display }}</td><td class="p-4">{% if membro.is_active %}Ativo{% else %}Inativo{% endif %}</td><td class="p-4"><a class="font-semibold text-amber-700 hover:underline" href="{% url 'accounts:equipe_update' membro.pk %}">Editar</a></td></tr>{% empty %}<tr><td colspan="5" class="p-6 text-slate-500">Nenhum integrante cadastrado.</td></tr>{% endfor %}</tbody></table></div></section>
-{% endblock %}

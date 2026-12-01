@@ -1,30 +1,13 @@
-# Python
-__pycache__/
-*.py[cod]
+# Backups locais de desenvolvimento
+/tools/backup_*/
 
-# Virtual environment
-.venv/
-venv/
+# Arquivos compactados
+*.zip
+*.rar
+*.7z
 
-# Django
-db.sqlite3
-media/
-
-# Environment
-.env
-
-# IDE
-.vscode/
-.idea/
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Executáveis e binários
+# Executáveis
 *.exe
-*.msi
-*.dll
 
 # Tailwind
 /tools/tailwind/tailwindcss.exe
