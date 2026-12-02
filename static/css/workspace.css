@@ -1,5 +1,5 @@
 /* Workspace: tokens locais sem alterar as cores fixas das telas legadas. */
-.lc-workspace { --lc-surface:#ffffff; --lc-text:#20242c; --lc-muted:#52647b; --lc-border:#e0e2e6; --lc-link:#334e68; --lc-soft:#f0f1f3; display:grid; gap:16px; color:var(--lc-text); }
+.lc-workspace { --lc-surface:var(--color-app-surface); --lc-text:#25282D; --lc-muted:#4B5563; --lc-border:var(--color-line); --lc-link:#334e68; --lc-soft:var(--color-app-soft); display:grid; gap:16px; color:var(--lc-text); }
 html[data-theme="dark"] .lc-workspace { --lc-surface:#1b1d22; --lc-text:#f8fafc; --lc-muted:#bfc4cd; --lc-border:#30333b; --lc-link:#e5ca98; --lc-soft:#292c33; }
 .lc-workspace svg { width:20px; height:20px; flex:none; }
 .lc-heading,.lc-actions,.lc-agenda,.lc-panel>header,.lc-metric-top,.lc-status>div:first-child { display:flex; align-items:center; justify-content:space-between; gap:12px; }
@@ -39,3 +39,15 @@ html[data-theme="dark"] .lc-metric.has-pending{--metric-bg:#482b2b;--metric-ink:
 .lc-chart-legend{display:grid;gap:10px}.lc-chart-legend li{display:flex;align-items:center;gap:8px;font-size:13px}.lc-chart-legend strong{margin-left:auto;white-space:nowrap}.lc-swatch{width:10px;height:10px;border-radius:3px;flex:none;background:var(--lc-muted)}
 @media(max-width:480px){.lc-chart-layout{grid-template-columns:1fr}.lc-donut{width:130px;justify-self:center}}
 @media(prefers-reduced-motion:reduce){.lc-metric{transition:none}.lc-metric:hover{transform:none}}
+
+/* Workspace V3 */
+html:not([data-theme="dark"]) .lc-agenda { background:var(--lc-surface); color:var(--lc-text); border-color:var(--lc-border); }
+html:not([data-theme="dark"]) .lc-agenda .lc-kicker { color:#79551D; }
+html:not([data-theme="dark"]) .lc-agenda p:not(.lc-kicker) { color:var(--lc-muted); }
+html:not([data-theme="dark"]) .lc-date { background:#DCD5C6; border-color:#BDB39E; color:#79551D; }
+.lc-quick a:hover { text-decoration:underline; }
+.lc-button:hover { border-color:#9A793D; }
+.lc-chart-legend button { display:flex; align-items:center; gap:8px; width:100%; text-align:left; padding:5px; border-radius:6px; cursor:pointer; }
+.lc-chart-legend button:hover,.lc-chart-legend button[aria-pressed="true"] { background:var(--lc-soft); }
+.lc-donut-center { min-width:0; text-align:center; }
+.lc-donut-center span { max-width:90%; overflow-wrap:anywhere; }

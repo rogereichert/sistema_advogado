@@ -37,3 +37,11 @@ html[data-theme="dark"] #app-content .btn-ghost:hover:not(:disabled) { backgroun
 html[data-theme="dark"] #app-sidebar-toggle { background: #1B1D22; color: #E7ECF2; border-color: #666B76; }
 #theme-toggle [data-theme-icon="sun"], html[data-theme="dark"] #theme-toggle [data-theme-icon="moon"] { display: none; }
 html[data-theme="dark"] #theme-toggle [data-theme-icon="sun"] { display: inline; }
+
+/* Soft Light: superfícies legadas, sem alterar texto branco ou a marca. */
+html:not([data-theme="dark"]) #app-content .bg-white { background-color: var(--color-app-surface); }
+html:not([data-theme="dark"]) #app-content > header { background: #EAEAE7; border-color: var(--color-line); }
+html:not([data-theme="dark"]) #app-content .btn-secondary,
+html:not([data-theme="dark"]) #app-content .app-input,
+html:not([data-theme="dark"]) #app-sidebar-toggle { background-color: var(--color-app-surface); border-color: #A4A8A3; }
+html:not([data-theme="dark"]) #app-content .btn-secondary:hover:not(:disabled) { background-color: #E0E1DD; }

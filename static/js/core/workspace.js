@@ -16,5 +16,25 @@
    start = end;
    return stop;
  });
- chart.querySelector('.lc-donut').style.background = `conic-gradient(${stops.join(',')})`;
+ const donut = chart.querySelector('.lc-donut');
+ const center = donut.querySelector('.lc-donut-center');
+ const number = center.querySelector('strong');
+ const label = center.querySelector('span');
+ const gradient = `conic-gradient(${stops.join(',')})`;
+ donut.style.background = gradient;
+ const original = number.textContent;
+ rows.forEach((row,i) => {
+   const button = row.querySelector('button');
+   if (!button) return;
+   button.addEventListener('click', () => {
+     const selected = button.getAttribute('aria-pressed') === 'true';
+     rows.forEach(r => r.querySelector('button')?.setAttribute('aria-pressed','false'));
+     if (selected) { donut.style.background = gradient; number.textContent = original; label.textContent = 'Processos'; return; }
+     button.setAttribute('aria-pressed','true');
+     const pct = counts[i] / total * 100;
+     donut.style.background = `conic-gradient(${palette[i % palette.length]} 0% ${pct}%, var(--lc-soft) ${pct}% 100%)`;
+     number.textContent = counts[i];
+     label.textContent = `${Math.round(pct)}% do total`;
+   });
+ });
 })();
