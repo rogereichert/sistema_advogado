@@ -35,6 +35,7 @@
 
     let lastFocusedElement = null;
     let requestController = null;
+    let isSubmitting = false;
 
 
     // =========================================================
@@ -158,10 +159,11 @@
 
 
     function closeModal() {
-        if (modal.classList.contains("hidden")) {
+        if (modal.classList.contains("hidden") || isSubmitting) {
             return;
         }
 
+        if (window.FormStepper && !window.FormStepper.canClose(modalContent.querySelector("#client-form"))) return;
         if (requestController) {
             requestController.abort();
             requestController = null;
@@ -248,7 +250,7 @@
     // FORMULÁRIO CARREGADO
     // =========================================================
 
-    function initializeLoadedForm() {
+    function initializeLoadedForm(focusError = false) {
         const form =
             modalContent.querySelector("[data-client-form]") ||
             modalContent.querySelector("#client-form") ||
@@ -278,17 +280,7 @@
         // Botões de cancelamento internos
         // -----------------------------------------------------
 
-        form
-            .querySelectorAll(
-                '[data-client-form-cancel], [data-cancel-client-form]'
-            )
-            .forEach((button) => {
-                button.addEventListener(
-                    "click",
-                    closeModal
-                );
-            });
-
+        window.FormStepper?.init(form, {editing: true, focusError});
 
         // -----------------------------------------------------
         // Foco inicial
@@ -301,7 +293,7 @@
             );
 
         window.requestAnimationFrame(() => {
-            autofocusElement?.focus();
+            if (!focusError) autofocusElement?.focus();
         });
 
 
@@ -320,6 +312,8 @@
     async function submitForm(event) {
         event.preventDefault();
 
+        if (isSubmitting) return;
+        isSubmitting = true;
         const form = event.currentTarget;
 
         if (requestController) {
@@ -384,7 +378,7 @@
                 const data = await response.json();
 
                 if (data.success) {
-                    window.location.reload();
+                    window.LexToast.reloadWith({ type: "success", title: data.message, message: data.client_name, url: data.client_url, action: "Visualizar cliente" });
                     return;
                 }
             }
@@ -395,10 +389,11 @@
             // -------------------------------------------------
 
             const html = await response.text();
+            if (response.status === 400) window.LexToast.show({type: "warning", title: "Revise os dados informados", message: "Confira os campos destacados no formulário."});
 
             modalContent.innerHTML = html;
 
-            initializeLoadedForm();
+            initializeLoadedForm(true);
 
             const firstError =
                 modalContent.querySelector(
@@ -425,12 +420,15 @@
                 "Erro ao salvar cliente:",
                 error
             );
+            window.LexToast.show({type: "error", title: "Não foi possível confirmar o salvamento", message: "Confira os dados e a conexão antes de tentar novamente."});
 
-            renderError(
-                "Não foi possível salvar as alterações."
-            );
+            const warning = document.createElement("p");
+            warning.setAttribute("role", "alert");
+            warning.textContent = "Não foi possível salvar as alterações. Tente novamente.";
+            form.prepend(warning);
 
         } finally {
+            isSubmitting = false;
             requestController = null;
 
             if (

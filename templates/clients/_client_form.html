@@ -485,7 +485,8 @@
                      CEP
                 ================================================== -->
 
-                <div class="md:col-span-4">
+                <div class="md:col-span-12 lc-address-lookup">
+                    <p class="lc-address-lookup-title">Localizar endereço</p>
 
                     <label
                         for="{{ form.cep.id_for_label }}"
@@ -495,9 +496,9 @@
                     </label>
 
 
-                    <div class="flex gap-2">
+                    <div class="lc-address-lookup-row">
 
-                        <div class="min-w-0 flex-1">
+                        <div class="lc-address-cep-field">
                             {{ form.cep }}
                         </div>
 
@@ -505,7 +506,7 @@
                         <button
                             type="button"
                             data-search-cep
-                            class="inline-flex h-[46px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-4 text-sm font-semibold text-brand-800 shadow-sm transition hover:border-brand-300 hover:bg-brand-100 hover:text-brand-950 focus:outline-none focus:ring-4 focus:ring-brand-100 disabled:cursor-not-allowed disabled:opacity-60"
+                            class="lc-btn-auxiliary inline-flex h-[46px] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60"
                         >
 
                             <svg
@@ -525,7 +526,7 @@
                             </svg>
 
                             <span>
-                                Buscar
+                                Buscar CEP
                             </span>
 
                         </button>
@@ -540,6 +541,7 @@
                     ></p>
 
 
+                    <p class="lc-address-lookup-help">Consulte o CEP para preencher o endereço automaticamente.</p>
                     {% if form.cep.errors %}
 
                         <div
@@ -560,7 +562,7 @@
                      LOGRADOURO
                 ================================================== -->
 
-                <div class="md:col-span-8">
+                <div class="md:col-span-12">
 
                     <label
                         for="{{ form.logradouro.id_for_label }}"

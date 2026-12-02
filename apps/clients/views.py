@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.urls import reverse
 
 from apps.agenda.models import AgendaEvent
 from apps.cases.services.access import casos_visiveis_para
@@ -151,6 +152,8 @@ def client_create(request):
                     {
                         "success": True,
                         "client_id": client.pk,
+                        "client_name": client.nome_completo,
+                        "client_url": reverse("clients:detail", kwargs={"pk": client.pk}),
                         "message": (
                             "Cliente cadastrado com sucesso."
                         ),
@@ -197,6 +200,8 @@ def client_update(request, pk):
                     {
                         "success": True,
                         "client_id": client.pk,
+                        "client_name": client.nome_completo,
+                        "client_url": reverse("clients:detail", kwargs={"pk": client.pk}),
                         "message": (
                             "Cliente atualizado com sucesso."
                         ),

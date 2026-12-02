@@ -1,7 +1,7 @@
 /* LC-015: modal stepper, scoped to enhanced forms. */
-#client-modal-panel { max-width: 54rem; background: var(--color-app-surface); border-color: var(--color-line); }
-#client-modal-panel > header, #client-modal-content { background: var(--color-app-surface); border-color: var(--color-line); }
-#client-modal-panel > header .shrink-0.rounded-xl { background: #142238; color: #D4B478; border-color: #142238; }
+:is(#client-modal-panel,#edit-client-modal-panel) { max-width: 54rem; background: var(--color-app-surface); border-color: var(--color-line); }
+:is(#client-modal-panel,#edit-client-modal-panel) > header, :is(#client-modal-content,#edit-client-modal-content) { background: var(--color-app-surface); border-color: var(--color-line); }
+:is(#client-modal-panel,#edit-client-modal-panel) > header .shrink-0.rounded-xl { background: #142238; color: #D4B478; border-color: #142238; }
 [data-stepper] [hidden] { display: none !important; }
 .lc-stepper { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .75rem; padding: 1.25rem 1.75rem .75rem; background: var(--color-app-surface); }
 .lc-stepper button { display:flex; align-items:center; flex-direction:column; gap:.5rem; font-size:.8rem; color:var(--color-muted); cursor:pointer; text-align:center; }
@@ -16,11 +16,44 @@
 .lc-step-action { min-height:2.75rem; padding:.65rem 1.15rem; border:1px solid var(--color-line); border-radius:.75rem; font-size:.875rem; font-weight:600; cursor:pointer; }
 .lc-step-primary { background:#142238; color:#fff; border-color:#142238; }
 .lc-stepper button:focus-visible,.lc-step-action:focus-visible { outline:2px solid #527db9; outline-offset:3px; }
-html[data-theme="dark"] #client-modal-panel :is(.text-brand-950,.text-brand-900,.text-brand-800,.text-brand-700) { color:#E7ECF2; }
-html[data-theme="dark"] #client-modal-panel .text-gold-700 { color:#D4B478; }
-html[data-theme="dark"] #client-modal-panel .bg-brand-50 { background:#25272D; }
-html[data-theme="dark"] #client-modal-panel .border-brand-100 { border-color:#30333B; }
-html[data-theme="dark"] #client-modal-panel .bg-white\/95 { background:#1B1D22; }
+html[data-theme="dark"] :is(#client-modal-panel,#edit-client-modal-panel) :is(.text-brand-950,.text-brand-900,.text-brand-800,.text-brand-700) { color:#E7ECF2; }
+html[data-theme="dark"] :is(#client-modal-panel,#edit-client-modal-panel) .text-gold-700 { color:#D4B478; }
+html[data-theme="dark"] :is(#client-modal-panel,#edit-client-modal-panel) .bg-brand-50 { background:#25272D; }
+html[data-theme="dark"] :is(#client-modal-panel,#edit-client-modal-panel) .border-brand-100 { border-color:#30333B; }
+html[data-theme="dark"] :is(#client-modal-panel,#edit-client-modal-panel) .bg-white\/95 { background:#1B1D22; }
 html[data-theme="dark"] .lc-step-primary { background:#D4B478; color:#142238; }
 @media(max-width:640px){.lc-stepper{padding:1rem;gap:.4rem}.lc-stepper button{font-size:.72rem}.lc-step-body{min-height:0}}
 @media(prefers-reduced-motion:reduce){.lc-step-progress span{transition:none}}
+
+/* V2: consistent desktop content height; allow growth for errors and zoom. */
+@media (min-width: 641px) {
+    .lc-step-body {
+        box-sizing: border-box;
+        min-height: 0;
+        height: clamp(12rem, calc(100vh - 18rem), 38rem);
+        height: clamp(12rem, calc(100dvh - 18rem), 38rem);
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
+        scrollbar-gutter: stable;
+    }
+}
+.lc-stepper .lc-step-complete .lc-step-number { border-color:#D4B478; color:#80652F; }
+html[data-theme="dark"] .lc-stepper .lc-step-complete .lc-step-number { color:#D4B478; }
+html[data-theme="dark"] [data-stepper] .bg-gold-50 { background:#30291E; color:#E8C98B; border-color:#685538; }
+html[data-theme="dark"] [data-stepper] input[type="date"] { color-scheme:dark; }
+[data-stepper] .lc-step-action:hover { filter:brightness(1.08); }
+
+/* LC-015 V2.1: institutional auxiliary action, both themes. */
+button.lc-btn-auxiliary { background:#263E60; color:#FFFFFF; border-color:#39577D; white-space:nowrap; }
+button.lc-btn-auxiliary:hover:not(:disabled) { background:#334E68; border-color:#527DB9; }
+button.lc-btn-auxiliary:focus-visible { outline:2px solid #527DB9; outline-offset:3px; }
+button.lc-btn-auxiliary:disabled { cursor:not-allowed; opacity:.65; }
+
+/* LC-015 V2.2: address lookup and full-width street. */
+.lc-address-lookup { padding: .875rem 1rem; border: 1px solid var(--color-line); border-radius: .75rem; background: var(--color-app-soft); }
+.lc-address-lookup-title { font-size: .875rem; font-weight: 600; margin-bottom: .5rem; }
+.lc-address-lookup-row { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.lc-address-cep-field { flex: 0 1 15rem; min-width: 10rem; max-width: 100%; }
+.lc-address-cep-field input { width: 100%; }
+.lc-address-lookup-help { margin-top: .5rem; font-size: .75rem; color: var(--color-muted); }
+@media (max-width: 420px) { .lc-address-cep-field { flex: 1 1 100%; } .lc-address-lookup-row button { width: 100%; } }

@@ -6,6 +6,7 @@
 @import "./themes.css";
 @import "./workspace.css";
 @import "./form-stepper.css";
+@import "./toast.css";
 
 @source "../../templates";
 @source "../../apps";
