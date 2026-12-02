@@ -1,4 +1,6 @@
 from io import BytesIO
+from datetime import date
+from .document_design import DocumentDesign, NAVY, STEEL, MUTED, PAPER, LINE
 from html import escape
 
 from reportlab.lib import colors
@@ -30,6 +32,8 @@ class ClientDossierPDF:
         self.cases = data["cases"]
 
         self.buffer = BytesIO()
+        self.design = DocumentDesign(date.today().strftime("%d/%m/%Y"),
+            "internal_notes" in data.get("options", {}).get("sections", []))
 
         self.styles = getSampleStyleSheet()
         self._configure_styles()
@@ -47,7 +51,7 @@ class ClientDossierPDF:
             fontSize=24,
             leading=30,
             alignment=TA_CENTER,
-            textColor=colors.HexColor("#0f172a"),
+            textColor=NAVY,
             spaceAfter=12,
         )
 
@@ -58,16 +62,17 @@ class ClientDossierPDF:
             fontSize=11,
             leading=16,
             alignment=TA_CENTER,
-            textColor=colors.HexColor("#64748b"),
+            textColor=MUTED,
         )
 
         self.section_style = ParagraphStyle(
             "SectionTitle",
             parent=self.styles["Heading1"],
-            fontName="Helvetica-Bold",
-            fontSize=15,
-            leading=20,
-            textColor=colors.HexColor("#0f172a"),
+            fontName="Times-Bold",
+            fontSize=19,
+            leading=24,
+            keepWithNext=True,
+            textColor=NAVY,
             spaceBefore=8,
             spaceAfter=10,
         )
@@ -78,7 +83,8 @@ class ClientDossierPDF:
             fontName="Helvetica-Bold",
             fontSize=11,
             leading=15,
-            textColor=colors.HexColor("#334155"),
+            keepWithNext=True,
+            textColor=STEEL,
             spaceBefore=8,
             spaceAfter=6,
         )
@@ -89,7 +95,7 @@ class ClientDossierPDF:
             fontName="Helvetica",
             fontSize=9.5,
             leading=14,
-            textColor=colors.HexColor("#334155"),
+            textColor=STEEL,
             spaceAfter=6,
         )
 
@@ -99,7 +105,7 @@ class ClientDossierPDF:
             fontName="Helvetica",
             fontSize=8,
             leading=11,
-            textColor=colors.HexColor("#64748b"),
+            textColor=MUTED,
         )
 
         self.table_header_style = ParagraphStyle(
@@ -115,9 +121,9 @@ class ClientDossierPDF:
             "TableBody",
             parent=self.styles["BodyText"],
             fontName="Helvetica",
-            fontSize=8,
-            leading=11,
-            textColor=colors.HexColor("#334155"),
+            fontSize=9,
+            leading=12,
+            textColor=STEEL,
         )
 
 
@@ -126,41 +132,7 @@ class ClientDossierPDF:
     # ==========================================================
 
     def _footer(self, canvas, document):
-        canvas.saveState()
-
-        canvas.setStrokeColor(
-            colors.HexColor("#e2e8f0")
-        )
-
-        canvas.line(
-            18 * mm,
-            15 * mm,
-            PAGE_WIDTH - 18 * mm,
-            15 * mm,
-        )
-
-        canvas.setFont(
-            "Helvetica",
-            7.5,
-        )
-
-        canvas.setFillColor(
-            colors.HexColor("#64748b")
-        )
-
-        canvas.drawString(
-            18 * mm,
-            9 * mm,
-            "Documento gerado pelo escritório",
-        )
-
-        canvas.drawRightString(
-            PAGE_WIDTH - 18 * mm,
-            9 * mm,
-            f"Página {document.page}",
-        )
-
-        canvas.restoreState()
+        self.design.page(canvas, document)
 
 
     # ==========================================================
@@ -220,158 +192,8 @@ class ClientDossierPDF:
         self,
         story,
     ):
-        story.append(
-            Spacer(
-                1,
-                42 * mm,
-            )
-        )
-
-        story.append(
-            Paragraph(
-                "DOSSIÊ JURÍDICO",
-                self.title_style,
-            )
-        )
-
-        story.append(
-            Paragraph(
-                "Documento jurídico",
-                self.subtitle_style,
-            )
-        )
-
-        story.append(
-            Spacer(
-                1,
-                25 * mm,
-            )
-        )
-
-        client_box = Table(
-            [
-                [
-                    Paragraph(
-                        "CLIENTE",
-                        self.table_header_style,
-                    )
-                ],
-                [
-                    Paragraph(
-                        self._escape_text(
-                            self.client.nome_completo
-                        ),
-                        ParagraphStyle(
-                            "ClientName",
-                            parent=self.body_style,
-                            fontName="Helvetica-Bold",
-                            fontSize=14,
-                            leading=18,
-                            alignment=TA_CENTER,
-                            textColor=colors.HexColor(
-                                "#0f172a"
-                            ),
-                        ),
-                    )
-                ],
-            ],
-            colWidths=[
-                150 * mm
-            ],
-        )
-
-        client_box.setStyle(
-            TableStyle(
-                [
-                    (
-                        "BACKGROUND",
-                        (0, 0),
-                        (-1, 0),
-                        colors.HexColor(
-                            "#b45309"
-                        ),
-                    ),
-                    (
-                        "BACKGROUND",
-                        (0, 1),
-                        (-1, 1),
-                        colors.HexColor(
-                            "#f8fafc"
-                        ),
-                    ),
-                    (
-                        "BOX",
-                        (0, 0),
-                        (-1, -1),
-                        0.8,
-                        colors.HexColor(
-                            "#cbd5e1"
-                        ),
-                    ),
-                    (
-                        "LEFTPADDING",
-                        (0, 0),
-                        (-1, -1),
-                        12,
-                    ),
-                    (
-                        "RIGHTPADDING",
-                        (0, 0),
-                        (-1, -1),
-                        12,
-                    ),
-                    (
-                        "TOPPADDING",
-                        (0, 0),
-                        (-1, -1),
-                        10,
-                    ),
-                    (
-                        "BOTTOMPADDING",
-                        (0, 0),
-                        (-1, -1),
-                        10,
-                    ),
-                ]
-            )
-        )
-
-        story.append(
-            client_box
-        )
-
-        story.append(
-            Spacer(
-                1,
-                18 * mm,
-            )
-        )
-
-        story.append(
-            Paragraph(
-                f"Quantidade de casos: {self.cases.count()}",
-                self.subtitle_style,
-            )
-        )
-
-        story.append(
-            Spacer(
-                1,
-                6 * mm,
-            )
-        )
-
-        story.append(
-            Paragraph(
-                "Documento elaborado a partir das informações "
-                "cadastradas no sistema do escritório.",
-                self.small_style,
-            )
-        )
-
-        story.append(
-            PageBreak()
-        )
+        sections = set(self.data.get("options", {}).get("sections", []))
+        self.design.cover(story, self.client.nome_completo, self.cases.count(), len(sections))
 
 
     # ==========================================================
@@ -1201,7 +1023,7 @@ class ClientDossierPDF:
                 (-1, -1),
                 0.35,
                 colors.HexColor(
-                    "#cbd5e1"
+                    "#DCE1E7"
                 ),
             ),
             (
@@ -1243,7 +1065,7 @@ class ClientDossierPDF:
                     (0, 0),
                     (-1, 0),
                     colors.HexColor(
-                        "#334155"
+                        "#334E68"
                     ),
                 )
             )
@@ -1256,7 +1078,7 @@ class ClientDossierPDF:
                         (0, 0),
                         (0, -1),
                         colors.HexColor(
-                            "#f8fafc"
+                            "#F4F5F7"
                         ),
                     ),
                     (
@@ -1287,7 +1109,7 @@ class ClientDossierPDF:
             pagesize=A4,
             rightMargin=18 * mm,
             leftMargin=18 * mm,
-            topMargin=18 * mm,
+            topMargin=38 * mm,
             bottomMargin=22 * mm,
             title=(
                 f"Dossiê - "
