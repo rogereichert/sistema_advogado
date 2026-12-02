@@ -1,8 +1,9 @@
 import re
+from urllib.parse import urlencode, parse_qsl
 
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Q, Count
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -117,26 +118,55 @@ def client_list(request):
             search_query
         )
 
-    paginator = Paginator(
-        clients_queryset,
-        CLIENTS_PER_PAGE,
+    visible = casos_visiveis_para(request.user).order_by().values("pk")
+    case_scope = Q(casos__pk__in=visible)
+    clients_queryset = clients_queryset.annotate(
+        case_count=Count("casos", filter=case_scope, distinct=True),
+        active_count=Count("casos", filter=case_scope & ~Q(casos__status__nome__in=CLOSED_CASE_STATUSES), distinct=True),
     )
-
-    page_number = request.GET.get("page")
-
-    page_obj = paginator.get_page(page_number)
-
-    return render(
-        request,
-        "clients/client_list.html",
-        {
-            "clients": page_obj.object_list,
-            "page_obj": page_obj,
-            "paginator": paginator,
-            "search": search,
-            "total_clients": paginator.count,
-        },
-    )
+    no_contact = Q(telefone="", email="")
+    # Indicators describe the searched portfolio, before the selected filter.
+    metrics = {
+        "total": clients_queryset.count(),
+        "active": clients_queryset.filter(active_count__gt=0).count(),
+        "empty": clients_queryset.filter(case_count=0).count(),
+        "contact": clients_queryset.filter(no_contact).count(),
+    }
+    selected = request.GET.get("filter", "all")
+    filters = {"all": Q(), "active": Q(active_count__gt=0),
+               "empty": Q(case_count=0), "contact": no_contact}
+    if selected not in filters:
+        selected = "all"
+    clients_queryset = clients_queryset.filter(filters[selected])
+    sort = request.GET.get("sort", "az")
+    orders = {"az": ("nome_completo", "pk"), "za": ("-nome_completo", "pk"),
+              "recent": ("-criado_em", "pk"), "cases": ("-case_count", "nome_completo", "pk")}
+    if sort not in orders:
+        sort = "az"
+    size = request.GET.get("size", "15")
+    if size not in ("15", "30", "50"):
+        size = "15"
+    paginator = Paginator(clients_queryset.order_by(*orders[sort]), int(size))
+    page_obj = paginator.get_page(request.GET.get("page"))
+    from urllib.parse import urlencode
+    params = {"q": search, "filter": selected, "sort": sort, "size": size}
+    cards = []
+    for key, label, hint, icon in (
+        ("all", "Total de clientes", "Carteira cadastrada", "users"),
+        ("active", "Com casos ativos", "Em acompanhamento", "briefcase"),
+        ("empty", "Sem casos visíveis", "Sem vínculos acessíveis", "folder"),
+        ("contact", "Sem contato", "Cadastro a complementar", "contact"),
+    ):
+        cards.append({"key": key, "label": label, "hint": hint, "icon": icon,
+                      "count": metrics["total" if key == "all" else key],
+                      "query": urlencode({**params, "filter": key})})
+    return render(request, "clients/client_list.html", {
+        "clients": page_obj.object_list, "page_obj": page_obj, "paginator": paginator,
+        "search": search, "total_clients": paginator.count, "cards": cards,
+        "selected": selected, "sort": sort, "size": size, "query": urlencode(params),
+        "clear_query": urlencode({**params, "q": ""}),
+        "page_header_text": "Carteira de clientes",
+    })
 
 
 @login_required
@@ -233,52 +263,51 @@ def client_update(request, pk):
 
 @login_required
 def client_detail(request, pk):
-    client = get_object_or_404(
-        Client,
-        pk=pk,
-    )
-
-    cases = (
-        casos_visiveis_para(request.user)
-        .filter(cliente=client)
-        .select_related("status")
-    )
-
-    active_cases_count = (
-        cases
-        .exclude(
-            status__nome__in=CLOSED_CASE_STATUSES,
-        )
-        .count()
-    )
-
-    today = timezone.localdate()
-
-    next_event = (
-        AgendaEvent.objects
-        .select_related("caso")
-        .filter(
-            caso__cliente=client,
-            caso__in=cases,
-            data__gte=today,
-        )
-        .order_by(
-            "data",
-            "hora",
-        )
-        .first()
-    )
-
-    return render(
-        request,
-        "clients/client_detail.html",
-        {
-            "client": client,
-            "cases": cases,
-            "pode_criar_caso": pode_editar_conteudo_juridico(request.user),
-            "active_cases_count": (
-                active_cases_count
-            ),
-            "next_event": next_event,
-        },
-    )
+    client = get_object_or_404(Client, pk=pk)
+    cases = casos_visiveis_para(request.user).filter(cliente=client).select_related("status")
+    tab = request.GET.get("tab", "overview")
+    if tab not in ("overview", "cases", "data"):
+        tab = "overview"
+    # Only carry portfolio query parameters, never a user-supplied destination.
+    allowed = {"q", "filter", "sort", "size", "page"}
+    back = urlencode([(k, v) for k, v in parse_qsl(request.GET.get("back", "")[:4000]) if k in allowed])
+    base = {"back": back} if back else {}
+    def link(**params):
+        return "?" + urlencode({**base, **params})
+    total = cases.count()
+    active = cases.exclude(status__nome__in=CLOSED_CASE_STATUSES)
+    active_count = active.count()
+    context = {
+        "cases": cases,
+        "client": client, "tab": tab, "total_cases": total,
+        "active_cases_count": active_count, "closed_cases_count": total-active_count,
+        "pode_criar_caso": pode_editar_conteudo_juridico(request.user),
+        "page_header_text": "Ficha jurídica do cliente",
+        "back_url": reverse("clients:list") + ("?" + back if back else ""),
+        "back": back, "overview_url": link(tab="overview"),
+        "cases_url": link(tab="cases"), "data_url": link(tab="data"),
+        "active_url": link(tab="cases", state="active"),
+        "closed_url": link(tab="cases", state="closed"),
+    }
+    if tab == "overview":
+        context["recent_cases"] = active.order_by("-data_abertura", "-pk")[:3]
+        context["next_event"] = AgendaEvent.objects.select_related("caso").filter(
+            caso__in=cases.order_by().values("pk"), data__gte=timezone.localdate(),
+            status__in=(AgendaEvent.Status.SCHEDULED, AgendaEvent.Status.CONFIRMED),
+        ).order_by("data", "hora", "pk").first()
+    elif tab == "cases":
+        state = request.GET.get("state", "all")
+        if state not in ("all", "active", "closed"):
+            state = "all"
+        search = request.GET.get("q", "").strip()[:200]
+        sort = request.GET.get("sort", "recent")
+        orders = {"recent": ("-data_abertura", "-pk"), "old": ("data_abertura", "pk"), "az": ("titulo", "pk")}
+        if sort not in orders:
+            sort = "recent"
+        filtered = active if state == "active" else cases.filter(status__nome__in=CLOSED_CASE_STATUSES) if state == "closed" else cases
+        if search:
+            filtered = filtered.filter(Q(titulo__icontains=search) | Q(area_juridica__icontains=search) | Q(numero_processo__icontains=search) | Q(status__nome__icontains=search))
+        page = Paginator(filtered.order_by(*orders[sort]), 10).get_page(request.GET.get("page"))
+        context.update(case_page=page, cases=page.object_list, state=state, search=search, sort=sort,
+                       case_query=urlencode({**base, "tab":"cases", "state":state, "q":search, "sort":sort}))
+    return render(request, "clients/client_detail.html", context)

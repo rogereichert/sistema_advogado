@@ -7,6 +7,8 @@
 @import "./workspace.css";
 @import "./form-stepper.css";
 @import "./toast.css";
+@import "./client-portfolio.css";
+@import "./client-detail.css";
 
 @source "../../templates";
 @source "../../apps";
