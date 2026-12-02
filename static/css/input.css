@@ -5,6 +5,7 @@
 @import "./layout.css";
 @import "./themes.css";
 @import "./workspace.css";
+@import "./form-stepper.css";
 
 @source "../../templates";
 @source "../../apps";
