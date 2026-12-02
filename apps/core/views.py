@@ -258,7 +258,7 @@ def dashboard(request):
     status_summary = list(
         management_cases
         .values("status__nome")
-        .annotate(total=Count("id"))
+        .annotate(total=Count("id", distinct=True))
         .order_by(
             "-total",
             "status__nome",
