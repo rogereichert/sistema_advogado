@@ -279,6 +279,7 @@ def client_detail(request, pk):
     active_count = active.count()
     context = {
         "cases": cases,
+        "dossier_cases": cases,
         "client": client, "tab": tab, "total_cases": total,
         "active_cases_count": active_count, "closed_cases_count": total-active_count,
         "pode_criar_caso": pode_editar_conteudo_juridico(request.user),

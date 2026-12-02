@@ -46,3 +46,9 @@
  html.lc-sidebar-collapsed #app-sidebar nav svg{flex-shrink:0}
 }
 @media(prefers-reduced-motion:reduce){#app-sidebar > aside,#app-content{transition:none!important}}
+
+
+/* LC-016 V1.2.2 - Stable viewport scrollbar gutter */
+html {
+    scrollbar-gutter: stable;
+}

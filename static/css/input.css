@@ -9,6 +9,7 @@
 @import "./toast.css";
 @import "./client-portfolio.css";
 @import "./client-detail.css";
+@import "./client-dossier.css";
 
 @source "../../templates";
 @source "../../apps";
